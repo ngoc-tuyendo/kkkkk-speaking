@@ -257,7 +257,7 @@ export default function App() {
     seq: number;
   } | null>(null);
   const [showSplashOverview, setShowSplashOverview] = useState(false);
-  const [mobileMindmapView, setMobileMindmapView] = useState<'cards' | 'canvas'>('cards');
+  const [mobileMindmapView, setMobileMindmapView] = useState<'canvas' | 'cards'>('canvas');
 
   // Mindmap Interaction state
   const [selectedLeafRef, setSelectedLeafRef] = useState<SelectedLeafRef | null>(null);
@@ -373,25 +373,6 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      if (leafModalState) {
-        setLeafModalState(null);
-      } else if (showImportModal) {
-        setShowImportModal(false);
-      } else if (comboDrawerTab) {
-        setComboDrawerTab(null);
-        setComboPickMode(false);
-        setActiveStoryId(null);
-      } else if (selectedLeafRef) {
-        setSelectedLeafRef(null);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [leafModalState, showImportModal, comboDrawerTab, selectedLeafRef]);
-
   const activeDeck = useMemo(
     () => decks.find((d) => d.id === activeDeckId) ?? decks[0] ?? null,
     [decks, activeDeckId]
@@ -501,6 +482,7 @@ export default function App() {
     stopSpeaking();
     setShowSplashOverview(false);
     setComboPickMode(false);
+    setDataFocusRequest(null);
     setActiveModule(mod);
   };
 
@@ -1548,33 +1530,33 @@ export default function App() {
                   </span>
                 </div>
 
-                {/* Mobile View Mode Toggle: Cards vs 2D Map */}
+                {/* Mobile View Mode Toggle: 2D Map vs Cards */}
                 <div className="md:hidden inline-flex items-center gap-0.5 p-1 rounded-xl bg-slate-100 dark:bg-slate-800">
                   <button
                     type="button"
-                    onClick={() => setMobileMindmapView('cards')}
-                    aria-label="Cards view"
-                    className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                      mobileMindmapView === 'cards'
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400'
-                    }`}
-                  >
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Cards</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() => setMobileMindmapView('canvas')}
+                    title="2D map"
                     aria-label="2D map view"
-                    className={`h-8 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`w-8 h-8 inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
                       mobileMindmapView === 'canvas'
                         ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
-                    <MapIcon className="w-3.5 h-3.5" />
-                    <span>2D</span>
+                    <MapIcon className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMindmapView('cards')}
+                    title="Cards"
+                    aria-label="Cards view"
+                    className={`w-8 h-8 inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ${
+                      mobileMindmapView === 'cards'
+                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    <LayoutGrid className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -1881,7 +1863,6 @@ export default function App() {
             onImportFullBackup={handleImportFullBackup}
             onDeletePracticeLog={(logId) => void handleDeletePracticeLog(logId)}
             onNotify={notify}
-            onOpenDataManager={() => handleSwitchModule('data')}
             onOpenSplashOverview={() => {
               setShowSplashOverview(true);
             }}

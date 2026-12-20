@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -12,9 +12,10 @@ import {
   X,
 } from 'lucide-react';
 import { FRAMES_GENERATOR_PROMPT, JSON_GENERATOR_PROMPT, SAMPLE_IMPORT_JSON } from '../data/makeDeck';
-import { readTextFromClipboard } from '../services/fileTransfer';
+import { copyTextToClipboard, readTextFromClipboard } from '../services/fileTransfer';
 import type { ComboStory, GlobalFrame, MindmapDeck } from '../types/kkkkk';
 import { parseAndValidateImportJson } from '../utils/storage';
+import { useIosSheetMotion } from '../hooks/useIosSheetMotion';
 
 interface ImportModalProps {
   existingDeckIds: string[];
@@ -40,13 +41,11 @@ export const ImportModal: React.FC<ImportModalProps> = ({
   const [fileError, setFileError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const { sheetRef, backdropRef, requestClose, sheetClassName, backdropClassName } =
+    useIosSheetMotion<HTMLDivElement, HTMLDivElement>({
+      onClose,
+      variant: 'modal',
+    });
 
   const validation = useMemo(() => {
     if (!rawJson.trim()) return null;
@@ -79,16 +78,8 @@ export const ImportModal: React.FC<ImportModalProps> = ({
   };
 
   const handleCopyText = async (text: string, which: 'prompt' | 'sample') => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-    }
+    const ok = await copyTextToClipboard(text);
+    if (!ok) return;
     if (which === 'prompt') {
       setCopiedPrompt(true);
       setTimeout(() => setCopiedPrompt(false), 2000);
@@ -105,7 +96,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
       globalFrames: validation.globalFrames,
       comboStories: validation.comboStories,
     });
-    onClose();
+    requestClose();
   };
 
   return (
@@ -113,16 +104,30 @@ export const ImportModal: React.FC<ImportModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="import-modal-title"
-      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs md:p-4 app-backdrop-enter"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
     >
-      <div className="w-full md:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-2xl border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[88dvh] pb-safe md:pb-0 overflow-hidden ios-sheet-enter">
-        <div className="md:hidden pt-3 pb-1 flex justify-center shrink-0" aria-hidden="true">
+      <div
+        ref={backdropRef}
+        aria-hidden="true"
+        onClick={requestClose}
+        className={`absolute inset-0 bg-slate-950/50 backdrop-blur-xs ${backdropClassName}`}
+      />
+      <div
+        ref={sheetRef}
+        className={`relative z-10 w-full md:max-w-2xl bg-white dark:bg-slate-900 rounded-t-3xl md:rounded-2xl border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col max-h-[88dvh] pb-safe md:pb-0 overflow-hidden ${sheetClassName}`}
+      >
+        <div
+          data-sheet-handle="true"
+          onClick={requestClose}
+          className="md:hidden pt-3 pb-1.5 flex justify-center shrink-0 cursor-pointer touch-none"
+          aria-hidden="true"
+        >
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
-        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0">
+        <div
+          data-sheet-handle="true"
+          className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800 shrink-0 touch-none md:touch-auto"
+        >
           <div>
             <h2 id="import-modal-title" className="text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-100">
               Import Mindmap
@@ -130,7 +135,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close"
             className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
           >
@@ -438,7 +443,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
         <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-200 bg-slate-50/60">
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-200/70 transition-colors cursor-pointer"
           >
             Close

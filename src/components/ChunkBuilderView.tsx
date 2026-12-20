@@ -8,12 +8,12 @@ import {
   Plus,
   RotateCcw,
   Search,
-  SlidersHorizontal,
   Sparkles,
   Trash2,
   Volume2,
   X,
 } from 'lucide-react';
+import { copyTextToClipboard } from '../services/fileTransfer';
 import type { GlobalFrame, MindmapDeck } from '../types/kkkkk';
 import type { ChunkBankItem, PracticeLog } from '../types/presentation';
 import { isSpeechSupported, speakEnglish, stopSpeaking } from '../utils/speech';
@@ -59,10 +59,8 @@ function normalizeSearch(value: string): string {
     .trim();
 }
 
-function extractPlaceholders(text: string): string[] {
-  const found = text.match(/\[[A-Za-z0-9_ ]+\]/g) ?? [];
-  return Array.from(new Set(found));
-}
+const PLACEHOLDER_SPLIT_REGEX = /(\[[A-Za-z0-9_ ]+\])/g;
+const PLACEHOLDER_TOKEN_REGEX = /^\[[A-Za-z0-9_ ]+\]$/;
 
 function applyPlaceholders(text: string, values: Record<string, string>): string {
   return text.replace(/\[[A-Za-z0-9_ ]+\]/g, (token) => {
@@ -70,6 +68,50 @@ function applyPlaceholders(text: string, values: Record<string, string>): string
     return val ? val : token;
   });
 }
+
+const InlineSlotInput: React.FC<{
+  value: string;
+  onChange: (val: string) => void;
+  placeholder: string;
+  ariaLabel: string;
+  onSubmit?: () => void;
+  tone?: 'neutral' | 'placeholder';
+}> = ({ value, onChange, placeholder, ariaLabel, onSubmit, tone = 'neutral' }) => {
+  const filled = Boolean(value.trim());
+  return (
+    <span className="inline-grid items-center max-w-full align-middle">
+      <span
+        aria-hidden="true"
+        className="col-start-1 row-start-1 invisible whitespace-pre px-2 py-1 text-[13px] sm:text-sm font-medium"
+      >
+        {value || placeholder}
+      </span>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onSubmit?.();
+          }
+        }}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        className={`col-start-1 row-start-1 w-full min-w-0 px-2 py-1 rounded-md border text-[13px] sm:text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-colors ${
+          tone === 'placeholder'
+            ? filled
+              ? 'border-blue-400 dark:border-blue-500 bg-white dark:bg-slate-900 text-blue-900 dark:text-blue-100'
+              : 'border-dashed border-blue-300 dark:border-blue-700 bg-white/90 dark:bg-slate-900/90 text-blue-800 dark:text-blue-200 placeholder:text-blue-400 dark:placeholder:text-blue-500'
+            : filled
+              ? 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100'
+              : 'border-dashed border-slate-300/90 dark:border-slate-700 bg-white/75 dark:bg-slate-900/75 text-slate-700 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500'
+        }`}
+      />
+    </span>
+  );
+};
 
 function joinLegoParts(opener: string, core: string, closer: string): string {
   const parts = [opener.trim(), core.trim(), closer.trim()].filter(Boolean);
@@ -90,7 +132,7 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
   onDeletePracticeLog,
   onOpenSettings,
 }) => {
-  const [sourceMode, setSourceMode] = useState<'academic' | 'mindmap'>('academic');
+  const [sourceMode, setSourceMode] = useState<'mindmap' | 'academic'>('mindmap');
   const [selectedDeckId, setSelectedDeckId] = useState<string>('all');
   const [activeIntent, setActiveIntent] = useState<string>('All');
   const [mobileSlotTab, setMobileSlotTab] = useState<'opener' | 'core' | 'closer'>('opener');
@@ -101,9 +143,7 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
   const [slotValues, setSlotValues] = useState<Record<string, string>>({});
   const [beforeCoreText, setBeforeCoreText] = useState<string>('');
   const [afterCoreText, setAfterCoreText] = useState<string>('');
-  const [contextNote, setContextNote] = useState<string>('');
 
-  const [slotsPanelOpen, setSlotsPanelOpen] = useState(false);
   const [voiceCoachOpen, setVoiceCoachOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -114,6 +154,8 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
   const [speakingKey, setSpeakingKey] = useState<string | null>(null);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const filterPillListRef = useRef<HTMLDivElement>(null);
+  const filterPillButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const speechAvailable = isSpeechSupported();
 
   useEffect(() => () => stopSpeaking(), []);
@@ -139,6 +181,25 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
       setActiveIntent('All');
     }
   }, [intentFilters, activeIntent]);
+
+  // Smoothly center the active verb / intent pill inside Row 2 header when scrolling horizontally
+  useEffect(() => {
+    const container = filterPillListRef.current;
+    const activeKey =
+      sourceMode === 'academic' ? `intent:${activeIntent}` : `deck:${selectedDeckId}`;
+    const activeBtn = filterPillButtonRefs.current[activeKey];
+    if (container && activeBtn) {
+      const targetLeft =
+        activeBtn.offsetWidth >= container.clientWidth
+          ? activeBtn.offsetLeft - 4
+          : activeBtn.offsetLeft - (container.clientWidth - activeBtn.offsetWidth) / 2;
+      const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+      container.scrollTo({
+        left: Math.max(0, Math.min(targetLeft, maxScroll)),
+        behavior: 'smooth',
+      });
+    }
+  }, [sourceMode, activeIntent, selectedDeckId, decks.length, intentFilters.length]);
 
   // Build 3-column options dynamically from chunk_bank + global_frames + Mindmap leaves
   const columns = useMemo(() => {
@@ -270,17 +331,12 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
     assembledCoreText,
     activeCloser?.phrase ?? ''
   );
-  const detectedPlaceholders = useMemo(() => extractPlaceholders(rawAssembled), [rawAssembled]);
-  const filledPlaceholderCount = useMemo(
-    () => detectedPlaceholders.filter((t) => Boolean(slotValues[t]?.trim())).length,
-    [detectedPlaceholders, slotValues]
-  );
-  const totalSlotCount = 2 + detectedPlaceholders.length;
-  const filledSlotCount =
-    (cleanBeforeCore ? 1 : 0) + (cleanAfterCore ? 1 : 0) + filledPlaceholderCount;
   const finalSentence = useMemo(
     () => applyPlaceholders(rawAssembled, slotValues),
     [rawAssembled, slotValues]
+  );
+  const hasAnySelection = Boolean(
+    activeOpener || activeCore || activeCloser || cleanBeforeCore || cleanAfterCore
   );
 
   const builderLogs = useMemo(
@@ -306,7 +362,6 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
     setSlotValues({});
     setBeforeCoreText('');
     setAfterCoreText('');
-    setContextNote('');
   };
 
   const handleToggleSearch = () => {
@@ -334,15 +389,13 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
   };
 
   const handleCopy = async (key: string, text: string) => {
-    if (!text) return;
-    try {
-      await navigator.clipboard.writeText(text);
+    if (!text.trim()) return;
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
       setCopiedKey(key);
       window.setTimeout(() => {
         setCopiedKey((prev) => (prev === key ? null : prev));
       }, 1800);
-    } catch {
-      // Clipboard unavailable
     }
   };
 
@@ -351,109 +404,107 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
     if (!finalSentence || isSaving) return;
     setIsSaving(true);
     try {
-      const defaultNote =
-        contextNote.trim() ||
-        `${sourceMode === 'academic' ? 'Tracks' : 'Mindmaps'}${
-          activeIntent !== 'All' ? ` · ${activeIntent}` : ''
-        }`;
-      const ok = await onAddPracticeLog({
+      const defaultNote = `${sourceMode === 'academic' ? 'Tracks' : 'Mindmaps'}${
+        activeIntent !== 'All' ? ` · ${activeIntent}` : ''
+      }`;
+      await onAddPracticeLog({
         cardId: null,
         sourceType: 'builder',
         customSentence: finalSentence,
         contextNote: defaultNote,
       });
-      if (ok) {
-        setContextNote('');
-      }
     } finally {
       setIsSaving(false);
     }
   };
 
-  const previewSegments = [
-    activeOpener
-      ? {
-          key: 'opener',
-          slot: 'opener' as const,
-          text: applyPlaceholders(activeOpener.phrase, slotValues),
-          cls: 'bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-200 border-violet-200/80 dark:border-violet-800',
-        }
-      : null,
-    cleanBeforeCore
-      ? {
-          key: 'before-core',
-          slot: 'core' as const,
-          text: cleanBeforeCore,
-          cls: 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
-        }
-      : null,
-    activeCore
-      ? {
-          key: 'core',
-          slot: 'core' as const,
-          text: applyPlaceholders(activeCore.phrase, slotValues),
-          cls: 'bg-orange-100/90 dark:bg-orange-950/70 text-orange-900 dark:text-orange-200 border-orange-300/80 dark:border-orange-800',
-        }
-      : null,
-    cleanAfterCore
-      ? {
-          key: 'after-core',
-          slot: 'core' as const,
-          text: cleanAfterCore,
-          cls: 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
-        }
-      : null,
-    activeCloser
-      ? {
-          key: 'closer',
-          slot: 'closer' as const,
-          text: applyPlaceholders(activeCloser.phrase, slotValues),
-          cls: 'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border-teal-200/80 dark:border-teal-800',
-        }
-      : null,
-  ].filter((seg): seg is NonNullable<typeof seg> => Boolean(seg));
+  const renderPhraseChip = (
+    phrase: string,
+    slot: 'opener' | 'core' | 'closer',
+    chipCls: string
+  ) => {
+    const parts = phrase.split(PLACEHOLDER_SPLIT_REGEX).filter(Boolean);
+    const hasPlaceholder = parts.some((p) => PLACEHOLDER_TOKEN_REGEX.test(p));
+
+    if (!hasPlaceholder) {
+      return (
+        <button
+          type="button"
+          onClick={() => setMobileSlotTab(slot)}
+          className={`max-w-full text-left break-words px-2 py-1 rounded-md border transition-opacity hover:opacity-85 cursor-pointer ${chipCls}`}
+        >
+          {phrase}
+        </button>
+      );
+    }
+
+    return (
+      <div
+        onClick={() => setMobileSlotTab(slot)}
+        className={`inline-flex flex-wrap items-center gap-1 max-w-full px-2 py-0.5 rounded-md border cursor-pointer ${chipCls}`}
+      >
+        {parts.map((part, idx) =>
+          PLACEHOLDER_TOKEN_REGEX.test(part) ? (
+            <InlineSlotInput
+              key={`${slot}-${part}-${idx}`}
+              value={slotValues[part] ?? ''}
+              onChange={(val) => setSlotValues((prev) => ({ ...prev, [part]: val }))}
+              placeholder={part}
+              ariaLabel={`Replace ${part}`}
+              onSubmit={() => void handleSaveSentence()}
+              tone="placeholder"
+            />
+          ) : (
+            <span key={`${slot}-txt-${idx}`} className="py-0.5 break-words">
+              {part}
+            </span>
+          )
+        )}
+      </div>
+    );
+  };
 
   const legoColumns = [
     {
       key: 'opener' as const,
       shortLabel: 'Opener',
       title: '1. Opener',
-      subtitle: sourceMode === 'academic' ? 'Frame & transition' : 'From Frames',
       items: visibleColumns.openers,
       allItems: sortedColumns.openers,
       selectedId: selectedOpenerId,
       onSelect: setSelectedOpenerId,
       dotCls: 'bg-violet-500',
+      checkCls: 'bg-violet-600 text-white',
       activeCls:
-        'border-violet-400 dark:border-violet-500 bg-violet-50/70 dark:bg-violet-950/45 ring-2 ring-violet-500/20',
+        'border-violet-400 dark:border-violet-500 bg-violet-50/70 dark:bg-violet-950/45 ring-1 ring-violet-500/20',
       headerCls: 'text-violet-700 dark:text-violet-300',
     },
     {
       key: 'core' as const,
       shortLabel: 'Core',
       title: '2. Core',
-      subtitle: sourceMode === 'academic' ? 'Action & argument' : 'From Mindmaps',
       items: visibleColumns.cores,
       allItems: sortedColumns.cores,
       selectedId: selectedCoreId,
       onSelect: setSelectedCoreId,
       dotCls: 'bg-orange-500',
+      checkCls: 'bg-orange-600 text-white',
       activeCls:
-        'border-orange-400 dark:border-orange-500 bg-orange-50/70 dark:bg-orange-950/45 ring-2 ring-orange-500/20',
+        'border-orange-400 dark:border-orange-500 bg-orange-50/70 dark:bg-orange-950/45 ring-1 ring-orange-500/20',
       headerCls: 'text-orange-700 dark:text-orange-300',
     },
     {
       key: 'closer' as const,
       shortLabel: 'Closer',
       title: '3. Closer',
-      subtitle: sourceMode === 'academic' ? 'Scope & nuance' : 'From Frames',
       items: visibleColumns.closers,
       allItems: sortedColumns.closers,
       selectedId: selectedCloserId,
       onSelect: setSelectedCloserId,
       dotCls: 'bg-teal-500',
+      checkCls: 'bg-teal-600 text-white',
       activeCls:
-        'border-teal-400 dark:border-teal-500 bg-teal-50/70 dark:bg-teal-950/45 ring-2 ring-teal-500/20',
+        'border-teal-400 dark:border-teal-500 bg-teal-50/70 dark:bg-teal-950/45 ring-1 ring-teal-500/20',
       headerCls: 'text-teal-700 dark:text-teal-300',
     },
   ];
@@ -462,29 +513,13 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
     <>
       {/* Sticky 2-Row Builder Header (Pattern B — mirrors Mindmap & Track) */}
       <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
-        {/* Row 1: Source Switcher Only (Tracks / Mindmaps) */}
+        {/* Row 1: Source Switcher Only (Mindmaps / Tracks) */}
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center">
           <div
             role="tablist"
             aria-label="Builder source"
             className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-full sm:w-auto"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sourceMode === 'academic'}
-              onClick={() => {
-                setSourceMode('academic');
-                setActiveIntent('All');
-              }}
-              className={`h-9 md:h-8 px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                sourceMode === 'academic'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Tracks
-            </button>
             <button
               type="button"
               role="tab"
@@ -501,19 +536,41 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
             >
               Mindmaps
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceMode === 'academic'}
+              onClick={() => {
+                setSourceMode('academic');
+                setActiveIntent('All');
+              }}
+              className={`h-9 md:h-8 px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                sourceMode === 'academic'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Tracks
+            </button>
           </div>
         </div>
 
         {/* Row 2: Tag Filter Pills (Intents for Tracks / Verbs for Mindmaps) + Search */}
         <div className="border-t border-slate-100 dark:border-slate-800/80">
           <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 overflow-x-auto chunk-scroll min-w-0 flex-1">
+            <div
+              ref={filterPillListRef}
+              className="relative flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1"
+            >
               {sourceMode === 'academic' ? (
                 intentFilters.map((intent) => {
                   const isSelected = activeIntent === intent;
                   return (
                     <button
                       key={intent}
+                      ref={(el) => {
+                        filterPillButtonRefs.current[`intent:${intent}`] = el;
+                      }}
                       type="button"
                       onClick={() => setActiveIntent(intent)}
                       className={`h-8 md:h-7 px-3 md:px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -529,6 +586,9 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
               ) : (
                 <>
                   <button
+                    ref={(el) => {
+                      filterPillButtonRefs.current['deck:all'] = el;
+                    }}
                     type="button"
                     onClick={() => setSelectedDeckId('all')}
                     className={`h-8 md:h-7 px-3 md:px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -544,6 +604,9 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
                     return (
                       <button
                         key={deck.id}
+                        ref={(el) => {
+                          filterPillButtonRefs.current[`deck:${deck.id}`] = el;
+                        }}
                         type="button"
                         onClick={() => setSelectedDeckId(deck.id)}
                         className={`h-8 md:h-7 px-3 md:px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
@@ -582,7 +645,7 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
         <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden chunk-scroll bg-slate-50 dark:bg-slate-950">
           <div
             key={sourceMode}
-            className="max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 pt-4 sm:py-5 pb-safe-nav md:pb-8 space-y-3.5 app-view-enter"
+            className="max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 pt-3.5 lg:pt-5 pb-safe-nav md:pb-8 space-y-3.5 app-view-enter"
           >
             {/* Expandable Search Bar (Smooth CSS Grid) */}
             <div
@@ -621,323 +684,244 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
               </div>
             </div>
 
-            {/* Live Assembled LEGO Card + Collapsible Slots/Note Panel */}
-            <section className="sticky top-0 z-10 lg:static p-3.5 sm:p-4 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md lg:backdrop-blur-none border border-slate-200 dark:border-slate-800 shadow-sm lg:shadow-none space-y-3">
-              <div className="flex items-center justify-between gap-2 min-w-0">
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <Sparkles className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
-                  <h2 className="text-xs font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
-                    LEGO
-                  </h2>
-                </div>
+            {/* Live Assembled LEGO Card */}
+            <section className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 min-w-0">
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Sparkles className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />
+                    <h2 className="text-xs font-bold tracking-wide uppercase text-slate-500 dark:text-slate-400">
+                      LEGO
+                    </h2>
+                  </div>
 
-                <div className="flex items-center gap-1.5 overflow-x-auto chunk-scroll min-w-0">
-                  {speechAvailable && finalSentence && (
-                    <button
-                      type="button"
-                      onClick={() => handleSpeak('builder-main', finalSentence)}
-                      title="Listen"
-                      aria-label="Listen"
-                      className={`w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer ${
-                        speakingKey === 'builder-main'
-                          ? 'bg-slate-900 dark:bg-blue-600 text-white'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
-                      }`}
-                    >
-                      <Volume2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
-                    </button>
-                  )}
-
-                  {finalSentence && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setVoiceCoachOpen((prev) => {
-                          const next = !prev;
-                          if (next) setSlotsPanelOpen(false);
-                          return next;
-                        })
-                      }
-                      aria-expanded={voiceCoachOpen}
-                      title="AI Voice Coach"
-                      aria-label="Score speaking with AI"
-                      className={`w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer ${
-                        voiceCoachOpen
-                          ? 'bg-slate-900 dark:bg-blue-600 border-slate-900 dark:border-blue-600 text-white'
-                          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
-                      }`}
-                    >
-                      <Mic className="w-4 h-4 md:w-3.5 md:h-3.5" />
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('builder-main', finalSentence)}
-                    disabled={!finalSentence}
-                    title={copiedKey === 'builder-main' ? 'Copied' : 'Copy'}
-                    aria-label="Copy sentence"
-                    className="w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors shrink-0 cursor-pointer"
-                  >
-                    {copiedKey === 'builder-main' ? (
-                      <Check className="w-4 h-4 md:w-3.5 md:h-3.5 text-emerald-600 dark:text-emerald-400" />
-                    ) : (
-                      <Copy className="w-4 h-4 md:w-3.5 md:h-3.5" />
-                    )}
-                  </button>
-
-                  {rawAssembled && (
-                    <button
-                      type="button"
-                      onClick={handleClearSlots}
-                      title="Clear"
-                      aria-label="Clear selection"
-                      className="w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
-                    >
-                      <RotateCcw className="w-4 h-4 md:w-3.5 md:h-3.5" />
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setSlotsPanelOpen((prev) => {
-                        const next = !prev;
-                        if (next) setVoiceCoachOpen(false);
-                        return next;
-                      })
-                    }
-                    aria-expanded={slotsPanelOpen}
-                    title={totalSlotCount > 0 ? 'Fill slots' : 'Add note'}
-                    className={`h-9 md:h-8 inline-flex items-center gap-1 sm:gap-1.5 px-2.5 rounded-lg border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                      slotsPanelOpen
-                        ? 'bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-900 dark:text-white'
-                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 shrink-0" />
-                    <span className={totalSlotCount > 0 ? 'hidden sm:inline' : ''}>
-                      {totalSlotCount > 0 ? 'Slots' : 'Note'}
-                    </span>
-                    {totalSlotCount > 0 && (
-                      <span className="text-[11px] tabular-nums text-blue-600 dark:text-blue-400">
-                        {filledSlotCount}/{totalSlotCount}
-                      </span>
-                    )}
-                    <ChevronDown
-                      className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 ${
-                        slotsPanelOpen ? 'rotate-0' : '-rotate-90'
-                      }`}
-                    />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => void handleSaveSentence()}
-                    disabled={!finalSentence || isSaving}
-                    className="h-9 md:h-8 inline-flex items-center gap-1 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed transition-colors"
-                  >
-                    <Plus className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
-                    <span>Save</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* 3-Layer Colored Sentence Preview */}
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-[13.5px] sm:text-sm font-semibold leading-7 flex flex-wrap items-baseline gap-y-1.5 min-w-0">
-                {previewSegments.length > 0 ? (
-                  previewSegments.map((seg, idx) => (
-                    <React.Fragment key={seg.key}>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {speechAvailable && finalSentence && (
                       <button
                         type="button"
-                        onClick={() => setMobileSlotTab(seg.slot)}
-                        className={`max-w-full text-left break-words px-2 py-0.5 rounded-md border transition-opacity hover:opacity-85 cursor-pointer ${seg.cls}`}
+                        onClick={() => handleSpeak('builder-main', finalSentence)}
+                        title="Listen"
+                        aria-label="Listen"
+                        className={`w-8 h-8 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer ${
+                          speakingKey === 'builder-main'
+                            ? 'bg-slate-900 dark:bg-blue-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
                       >
-                        {seg.text}
+                        <Volume2 className="w-3.5 h-3.5" />
                       </button>
-                      {idx < previewSegments.length - 1 && (
-                        <span
-                          aria-hidden="true"
-                          className="mx-1.5 text-slate-300 dark:text-slate-600 font-bold text-xs select-none"
-                        >
-                          /
-                        </span>
-                      )}
-                    </React.Fragment>
-                  ))
-                ) : (
-                  <span className="text-xs text-slate-400 dark:text-slate-500 font-normal">
-                    Pick chunks below to assemble a sentence.
-                  </span>
-                )}
-              </div>
-
-              {/* Collapsible AI Voice Coach Panel (Smooth CSS Grid Accordion) */}
-              <div
-                aria-hidden={!voiceCoachOpen || !finalSentence}
-                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  voiceCoachOpen && finalSentence
-                    ? 'grid-rows-[1fr] opacity-100'
-                    : 'grid-rows-[0fr] opacity-0 pointer-events-none -mt-3'
-                }`}
-              >
-                <div className="overflow-hidden">
-                  <div
-                    className={`pt-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      voiceCoachOpen && finalSentence ? 'translate-y-0' : '-translate-y-1.5'
-                    }`}
-                  >
-                    <VoiceCoachWidget
-                      referenceText={finalSentence}
-                      targetPhrase={activeCore?.phrase}
-                      contextLabel={`Builder · ${sourceMode === 'academic' ? 'Tracks' : 'Mindmaps'}`}
-                      onOpenSettings={onOpenSettings}
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Collapsible Fill Slots & Context Note Form (Smooth CSS Grid Accordion) */}
-              <div
-                aria-hidden={!slotsPanelOpen}
-                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  slotsPanelOpen
-                    ? 'grid-rows-[1fr] opacity-100'
-                    : 'grid-rows-[0fr] opacity-0 pointer-events-none -mt-3'
-                }`}
-              >
-                <div className="overflow-hidden">
-                  <form
-                    onSubmit={(e) => void handleSaveSentence(e)}
-                    className={`pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                      slotsPanelOpen ? 'translate-y-0' : '-translate-y-1.5'
-                    }`}
-                  >
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <div className="min-w-0">
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                          Before
-                        </label>
-                        <input
-                          type="text"
-                          value={beforeCoreText}
-                          onChange={(e) => setBeforeCoreText(e.target.value)}
-                          placeholder={
-                            sourceMode === 'academic'
-                              ? 'e.g., this method / our results'
-                              : "e.g., we should / I still haven't"
-                          }
-                          className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
-                          After
-                        </label>
-                        <input
-                          type="text"
-                          value={afterCoreText}
-                          onChange={(e) => setAfterCoreText(e.target.value)}
-                          placeholder={
-                            sourceMode === 'academic'
-                              ? 'e.g., on held-out benchmarks'
-                              : 'e.g., about this project'
-                          }
-                          className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                        />
-                      </div>
-                    </div>
-
-                    {detectedPlaceholders.length > 0 && (
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        {detectedPlaceholders.map((token) => (
-                          <div key={token} className="min-w-0">
-                            <label className="block text-[11px] font-semibold text-blue-700 dark:text-blue-300 mb-1">
-                              {token}
-                            </label>
-                            <input
-                              type="text"
-                              value={slotValues[token] ?? ''}
-                              onChange={(e) =>
-                                setSlotValues((prev) => ({ ...prev, [token]: e.target.value }))
-                              }
-                              placeholder={`Replace ${token}...`}
-                              className="w-full h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                            />
-                          </div>
-                        ))}
-                      </div>
                     )}
 
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={contextNote}
-                        onChange={(e) => setContextNote(e.target.value)}
-                        placeholder="Context note (optional)..."
-                        className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                    {finalSentence && (
+                      <button
+                        type="button"
+                        onClick={() => setVoiceCoachOpen((prev) => !prev)}
+                        aria-expanded={voiceCoachOpen}
+                        title="AI Voice Coach"
+                        aria-label="Score speaking with AI"
+                        className={`w-8 h-8 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer ${
+                          voiceCoachOpen
+                            ? 'bg-slate-900 dark:bg-blue-600 border-slate-900 dark:border-blue-600 text-white'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                        }`}
+                      >
+                        <Mic className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => void handleCopy('builder-main', finalSentence)}
+                      disabled={!finalSentence}
+                      title={copiedKey === 'builder-main' ? 'Copied' : 'Copy'}
+                      aria-label="Copy sentence"
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors shrink-0 cursor-pointer"
+                    >
+                      {copiedKey === 'builder-main' ? (
+                        <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+
+                    {rawAssembled && (
+                      <button
+                        type="button"
+                        onClick={handleClearSlots}
+                        title="Clear"
+                        aria-label="Clear selection"
+                        className="w-8 h-8 inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors shrink-0 cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => void handleSaveSentence()}
+                      disabled={!finalSentence || isSaving}
+                      className="h-8 inline-flex items-center gap-1 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 disabled:bg-slate-200 dark:disabled:bg-slate-700 disabled:text-slate-400 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed transition-colors"
+                    >
+                      <Plus className={`w-3.5 h-3.5 ${isSaving ? 'animate-spin' : ''}`} />
+                      <span>Save</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* 3-Layer Colored Sentence Preview with Inline Editable Boxes */}
+                <div className="p-2.5 sm:p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 text-[13px] sm:text-sm font-semibold leading-snug flex flex-wrap items-center gap-1.5 min-w-0">
+                  {hasAnySelection ? (
+                    <>
+                      {activeOpener && (
+                        <>
+                          {renderPhraseChip(
+                            activeOpener.phrase,
+                            'opener',
+                            'bg-violet-50 dark:bg-violet-950/60 text-violet-800 dark:text-violet-200 border-violet-200/80 dark:border-violet-800'
+                          )}
+                          <span
+                            aria-hidden="true"
+                            className="text-slate-300 dark:text-slate-600 font-bold text-xs select-none px-0.5"
+                          >
+                            /
+                          </span>
+                        </>
+                      )}
+
+                      <InlineSlotInput
+                        value={beforeCoreText}
+                        onChange={setBeforeCoreText}
+                        placeholder="before..."
+                        ariaLabel="Text before core"
+                        onSubmit={() => void handleSaveSentence()}
+                      />
+
+                      {activeCore &&
+                        renderPhraseChip(
+                          activeCore.phrase,
+                          'core',
+                          'bg-orange-100/90 dark:bg-orange-950/70 text-orange-900 dark:text-orange-200 border-orange-300/80 dark:border-orange-800'
+                        )}
+
+                      <InlineSlotInput
+                        value={afterCoreText}
+                        onChange={setAfterCoreText}
+                        placeholder="after..."
+                        ariaLabel="Text after core"
+                        onSubmit={() => void handleSaveSentence()}
+                      />
+
+                      {activeCloser && (
+                        <>
+                          <span
+                            aria-hidden="true"
+                            className="text-slate-300 dark:text-slate-600 font-bold text-xs select-none px-0.5"
+                          >
+                            /
+                          </span>
+                          {renderPhraseChip(
+                            activeCloser.phrase,
+                            'closer',
+                            'bg-teal-50 dark:bg-teal-950/60 text-teal-800 dark:text-teal-200 border-teal-200/80 dark:border-teal-800'
+                          )}
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <span className="text-xs text-slate-400 dark:text-slate-500 font-normal py-0.5">
+                      Pick chunks below to assemble a sentence.
+                    </span>
+                  )}
+                </div>
+
+                {/* Collapsible AI Voice Coach Panel (Smooth CSS Grid Accordion) */}
+                <div
+                  aria-hidden={!voiceCoachOpen || !finalSentence}
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    voiceCoachOpen && finalSentence
+                      ? 'grid-rows-[1fr] opacity-100'
+                      : 'grid-rows-[0fr] opacity-0 pointer-events-none -mt-2.5'
+                  }`}
+                >
+                  <div className="overflow-hidden">
+                    <div
+                      className={`pt-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        voiceCoachOpen && finalSentence ? 'translate-y-0' : '-translate-y-1.5'
+                      }`}
+                    >
+                      <VoiceCoachWidget
+                        referenceText={finalSentence}
+                        targetPhrase={activeCore?.phrase}
+                        contextLabel={`Builder · ${sourceMode === 'academic' ? 'Tracks' : 'Mindmaps'}`}
+                        onOpenSettings={onOpenSettings}
                       />
                     </div>
-                  </form>
+                  </div>
                 </div>
-              </div>
             </section>
 
-            {/* Mobile 3-Tab Slot Switcher (< lg) */}
-            <div
-              role="tablist"
-              aria-label="LEGO slots"
-              className="lg:hidden grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800"
-            >
-              {legoColumns.map((col) => {
-                const active = mobileSlotTab === col.key;
-                return (
-                  <button
-                    key={col.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setMobileSlotTab(col.key)}
-                    className={`h-9 px-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5 min-w-0 ${
-                      active
-                        ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                        : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
-                  >
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${col.dotCls}`} />
-                    <span className="truncate sm:hidden">{col.shortLabel}</span>
-                    <span className="truncate hidden sm:inline">{col.title}</span>
-                    <span className="text-[11px] opacity-65 tabular-nums shrink-0">
-                      {col.items.length}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 3-Column LEGO Grid */}
+            {/* 3-Column LEGO Grid (Unified Tabbed Box on Mobile < lg; 3 Columns on Desktop >= lg) */}
             <section className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 items-stretch">
               {legoColumns.map((col) => (
                 <div
                   key={col.key}
                   className={`${
                     mobileSlotTab === col.key ? 'flex' : 'hidden lg:flex'
-                  } rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-col max-h-[460px] lg:h-[460px] min-w-0 overflow-hidden`}
+                  } rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex-col h-[clamp(260px,52dvh,460px)] lg:h-[460px] min-w-0 overflow-hidden`}
                 >
-                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 shrink-0 flex items-center justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotCls}`} />
-                        <h3 className={`text-sm font-bold truncate ${col.headerCls}`}>
-                          {col.title}
-                        </h3>
-                        <span className="text-xs font-semibold tabular-nums text-slate-400 dark:text-slate-500">
-                          {col.items.length}
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                        {col.subtitle}
-                      </p>
+                  {/* Mobile Unified Header: Opener / Core / Closer tabs + Dice */}
+                  <div className="flex lg:hidden items-center gap-2 p-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0">
+                    <div
+                      role="tablist"
+                      aria-label="LEGO slots"
+                      className="flex-1 min-w-0 grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800"
+                    >
+                      {legoColumns.map((tabCol) => {
+                        const active = mobileSlotTab === tabCol.key;
+                        return (
+                          <button
+                            key={tabCol.key}
+                            type="button"
+                            role="tab"
+                            aria-selected={active}
+                            onClick={() => setMobileSlotTab(tabCol.key)}
+                            className={`h-8 px-2 rounded-lg text-xs font-semibold transition-all whitespace-nowrap cursor-pointer flex items-center justify-center gap-1.5 min-w-0 ${
+                              active
+                                ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                          >
+                            <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${tabCol.dotCls}`} />
+                            <span className="truncate">{tabCol.shortLabel}</span>
+                            <span className="text-[11px] opacity-65 tabular-nums shrink-0">
+                              {tabCol.items.length}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={col.allItems.length === 0}
+                      onClick={() => col.onSelect(pickRandomId(col.allItems, col.selectedId))}
+                      title={`Random ${col.shortLabel}`}
+                      aria-label={`Random ${col.shortLabel}`}
+                      className="w-9 h-9 inline-flex items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-600 dark:text-slate-300 transition-colors shrink-0 cursor-pointer"
+                    >
+                      <Dices className="w-4 h-4" />
+                    </button>
+                  </div>
+
+                  {/* Desktop Column Header (>= lg) */}
+                  <div className="hidden lg:flex px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 shrink-0 items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotCls}`} />
+                      <h3 className={`text-sm font-bold truncate ${col.headerCls}`}>
+                        {col.title}
+                      </h3>
+                      <span className="text-xs font-semibold tabular-nums text-slate-400 dark:text-slate-500">
+                        {col.items.length}
+                      </span>
                     </div>
 
                     <button
@@ -946,13 +930,13 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
                       onClick={() => col.onSelect(pickRandomId(col.allItems, col.selectedId))}
                       title={`Random ${col.title}`}
                       aria-label={`Random ${col.title}`}
-                      className="w-7 h-7 inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-600 dark:text-slate-300 transition-colors shrink-0 cursor-pointer"
+                      className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-600 dark:text-slate-300 transition-colors shrink-0 cursor-pointer"
                     >
                       <Dices className="w-3.5 h-3.5" />
                     </button>
                   </div>
 
-                  <div className="p-2.5 space-y-1.5 overflow-y-auto chunk-scroll flex-1 min-w-0">
+                  <div className="p-3 space-y-2 overflow-y-auto overscroll-contain chunk-scroll flex-1 min-h-0 min-w-0">
                     {col.items.length === 0 ? (
                       <div className="py-8 px-3 rounded-xl border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-400 dark:text-slate-500">
                         No matching chunks.
@@ -965,15 +949,15 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
                             key={item.id}
                             type="button"
                             onClick={() => col.onSelect(isSelected ? '' : item.id)}
-                            className={`w-full text-left p-3 rounded-xl border transition-all cursor-pointer min-w-0 ${
+                            className={`w-full text-left px-3 py-2.5 rounded-xl border transition-all cursor-pointer min-w-0 ${
                               isSelected
                                 ? col.activeCls
                                 : 'border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/30 hover:bg-slate-50 dark:hover:bg-slate-800/70 hover:border-slate-300 dark:hover:border-slate-700'
                             }`}
                           >
-                            <div className="flex items-start gap-2 min-w-0">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               <span
-                                className="text-sm leading-none mt-0.5 shrink-0"
+                                className="w-7 h-7 rounded-lg bg-slate-100/90 dark:bg-slate-800/90 flex items-center justify-center text-sm leading-none shrink-0"
                                 aria-hidden="true"
                               >
                                 {item.icon}
@@ -982,16 +966,28 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
                                 <p className="text-[13px] font-semibold text-slate-900 dark:text-slate-100 leading-snug break-words">
                                   {item.phrase}
                                 </p>
-                                <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-1 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
-                                  <span className="truncate">{item.originLabel}</span>
+                                <div className="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 min-w-0">
+                                  <span className="shrink-0 font-medium text-slate-600 dark:text-slate-300">
+                                    {item.originLabel}
+                                  </span>
                                   {item.hint && item.hint !== item.originLabel && (
                                     <>
-                                      <span aria-hidden="true">·</span>
-                                      <span className="truncate">{item.hint}</span>
+                                      <span aria-hidden="true" className="shrink-0">
+                                        ·
+                                      </span>
+                                      <span className="truncate min-w-0">{item.hint}</span>
                                     </>
                                   )}
                                 </div>
                               </div>
+                              {isSelected && (
+                                <span
+                                  aria-hidden="true"
+                                  className={`w-5 h-5 rounded-full inline-flex items-center justify-center shrink-0 ${col.checkCls}`}
+                                >
+                                  <Check className="w-3 h-3 stroke-[2.75]" />
+                                </span>
+                              )}
                             </div>
                           </button>
                         );

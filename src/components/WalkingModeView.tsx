@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Pause,
@@ -68,7 +69,7 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
   ttsRate,
   onRateMastery,
 }) => {
-  const [sourceKind, setSourceKind] = useState<'presentation' | 'mindmap'>('presentation');
+  const [sourceKind, setSourceKind] = useState<'mindmap' | 'presentation'>('mindmap');
   const [selectedTrackId, setSelectedTrackId] = useState<string>(
     initialTrackId || tracks[0]?.id || ''
   );
@@ -77,7 +78,7 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isFlipped, setIsFlipped] = useState(false);
-  const [isSpeakingManual, setIsSpeakingManual] = useState(false);
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
 
   // GPU-composited touch swipe refs (zero React re-renders during drag)
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -106,7 +107,6 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
   useEffect(() => {
     if (initialTrackId && tracks.some((t) => t.id === initialTrackId)) {
       setSelectedTrackId(initialTrackId);
-      setSourceKind('presentation');
     }
   }, [initialTrackId, tracks]);
 
@@ -203,7 +203,7 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
       pauseTimerRef.current = null;
     }
     stopSpeaking();
-    setIsSpeakingManual(false);
+    setSpeakingKey(null);
     setIsAutoPlaying(false);
     setAutoPlayPhase('idle');
   }, []);
@@ -500,24 +500,25 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
     }
   };
 
-  const handleManualSpeak = (e: React.MouseEvent) => {
+  const handleSpeakSegment = (e: React.MouseEvent, key: string, text: string) => {
     e.stopPropagation();
-    if (!activeCard) return;
+    const cleaned = text.trim();
+    if (!cleaned) return;
     unlockIosAudio();
     if (isAutoPlaying) {
       stopAutoPlay();
       releaseWakeLock();
     }
-    if (isSpeakingManual) {
+    if (speakingKey === key) {
       stopSpeaking();
-      setIsSpeakingManual(false);
+      setSpeakingKey(null);
       return;
     }
-    speakEnglish(buildSpeechScriptForCard(activeCard), {
+    speakEnglish(cleaned, {
       rate: effectiveRate,
-      onStart: () => setIsSpeakingManual(true),
-      onEnd: () => setIsSpeakingManual(false),
-      onError: () => setIsSpeakingManual(false),
+      onStart: () => setSpeakingKey(key),
+      onEnd: () => setSpeakingKey((prev) => (prev === key ? null : prev)),
+      onError: () => setSpeakingKey(null),
     });
   };
 
@@ -525,26 +526,13 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
     <>
       {/* Sticky 2-Row Walk Header (Pattern B — mirrors Mindmap, Track & Builder) */}
       <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
-        {/* Row 1: Source Switcher Only (Tracks / Mindmaps) + Desktop Progress */}
+        {/* Row 1: Source Switcher Only (Mindmaps / Tracks) + Desktop Progress */}
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2.5">
           <div
             role="tablist"
             aria-label="Walk source"
             className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-full sm:w-auto"
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={sourceKind === 'presentation'}
-              onClick={() => setSourceKind('presentation')}
-              className={`h-9 md:h-8 px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                sourceKind === 'presentation'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Tracks
-            </button>
             <button
               type="button"
               role="tab"
@@ -557,6 +545,19 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
               }`}
             >
               Mindmaps
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={sourceKind === 'presentation'}
+              onClick={() => setSourceKind('presentation')}
+              className={`h-9 md:h-8 px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                sourceKind === 'presentation'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Tracks
             </button>
           </div>
 
@@ -618,18 +619,24 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
                   )}
                 </>
               ) : (
-                <select
-                  aria-label="Verb"
-                  value={currentDeck?.id ?? ''}
-                  onChange={(e) => setSelectedDeckId(e.target.value)}
-                  className="h-9 md:h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-slate-200 min-w-0 flex-1 sm:flex-none sm:max-w-[260px] truncate focus:outline-none focus:ring-2 focus:ring-blue-500/30"
-                >
-                  {decks.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.word} — {d.subtitle}
-                    </option>
-                  ))}
-                </select>
+                <div className="relative inline-flex items-center max-w-[170px] sm:max-w-[200px]">
+                  <select
+                    aria-label="Verb"
+                    value={currentDeck?.id ?? ''}
+                    onChange={(e) => setSelectedDeckId(e.target.value)}
+                    className="appearance-none h-9 md:h-8 w-auto min-w-[88px] max-w-full pl-3 pr-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-semibold text-slate-800 dark:text-slate-200 truncate cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  >
+                    {decks.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.word}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className="pointer-events-none absolute right-2.5 w-3.5 h-3.5 text-slate-400 dark:text-slate-500"
+                  />
+                </div>
               )}
             </div>
 
@@ -807,14 +814,14 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
                             : activeCard.backPrimary}
                         </h2>
 
-                        {speechAvailable && (
+                        {speechAvailable && activeCard.backPrimary && (
                           <button
                             type="button"
-                            onClick={handleManualSpeak}
+                            onClick={(e) => handleSpeakSegment(e, 'primary', activeCard.backPrimary)}
                             title="Listen"
                             aria-label="Listen"
-                            className={`w-8 h-8 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer ${
-                              isSpeakingManual
+                            className={`w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer ${
+                              speakingKey === 'primary'
                                 ? 'bg-slate-900 dark:bg-blue-600 text-white'
                                 : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200'
                             }`}
@@ -825,24 +832,60 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
                       </div>
 
                       {activeCard.backSecondary && (
-                        <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-1">
-                          <span className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            {activeCard.backSecondaryLabel}
-                          </span>
-                          <p className="text-[13.5px] leading-relaxed text-slate-800 dark:text-slate-200 break-words">
-                            {activeCard.backSecondary}
-                          </p>
+                        <div className="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 flex items-start justify-between gap-2.5 min-w-0">
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <span className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              {activeCard.backSecondaryLabel}
+                            </span>
+                            <p className="text-[13.5px] leading-relaxed text-slate-800 dark:text-slate-200 break-words">
+                              {activeCard.backSecondary}
+                            </p>
+                          </div>
+                          {speechAvailable && (
+                            <button
+                              type="button"
+                              onClick={(e) =>
+                                handleSpeakSegment(e, 'secondary', activeCard.backSecondary)
+                              }
+                              title="Listen"
+                              aria-label={`Listen to ${activeCard.backSecondaryLabel}`}
+                              className={`w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer ${
+                                speakingKey === 'secondary'
+                                  ? 'bg-slate-900 dark:bg-blue-600 text-white'
+                                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       )}
 
                       {activeCard.backAlt && activeCard.backAltLabel && (
-                        <div className="p-3.5 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 space-y-1">
-                          <span className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                            {activeCard.backAltLabel}
-                          </span>
-                          <p className="text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300 break-words">
-                            {activeCard.backAlt}
-                          </p>
+                        <div className="p-3.5 rounded-xl bg-slate-50/60 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 flex items-start justify-between gap-2.5 min-w-0">
+                          <div className="space-y-1 min-w-0 flex-1">
+                            <span className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              {activeCard.backAltLabel}
+                            </span>
+                            <p className="text-[13.5px] leading-relaxed text-slate-700 dark:text-slate-300 break-words">
+                              {activeCard.backAlt}
+                            </p>
+                          </div>
+                          {speechAvailable && (
+                            <button
+                              type="button"
+                              onClick={(e) => handleSpeakSegment(e, 'alt', activeCard.backAlt!)}
+                              title="Listen"
+                              aria-label={`Listen to ${activeCard.backAltLabel}`}
+                              className={`w-9 h-9 md:w-8 md:h-8 inline-flex items-center justify-center rounded-lg transition-colors shrink-0 cursor-pointer ${
+                                speakingKey === 'alt'
+                                  ? 'bg-slate-900 dark:bg-blue-600 text-white'
+                                  : 'text-slate-500 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
+                              }`}
+                            >
+                              <Volume2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
                       )}
 

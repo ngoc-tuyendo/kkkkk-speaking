@@ -42,6 +42,7 @@ import {
 import { SAMPLE_TRACK_JSON_TEMPLATE, TRACK_GENERATOR_PROMPT } from '../utils/presentationParser';
 import { isSpeechSupported, speakEnglish } from '../utils/speech';
 import { MNEMONIC_PRESET_OPTIONS, MnemonicVisual } from './MnemonicVisual';
+import { useIosSheetMotion } from '../hooks/useIosSheetMotion';
 
 interface DataManagerViewProps {
   tracks: PresentationTrack[];
@@ -208,33 +209,55 @@ const SheetModal: React.FC<{
   subtitle?: string;
   maxWidthClass?: string;
   onClose: () => void;
+  closeRef?: React.MutableRefObject<(() => void) | null>;
   children: React.ReactNode;
-}> = ({ title, subtitle, maxWidthClass = 'md:max-w-md', onClose, children }) => {
+}> = ({ title, subtitle, maxWidthClass = 'md:max-w-md', onClose, closeRef, children }) => {
+  const { sheetRef, backdropRef, requestClose, sheetClassName, backdropClassName } =
+    useIosSheetMotion<HTMLDivElement, HTMLDivElement>({
+      onClose,
+      variant: 'modal',
+    });
+
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    if (!closeRef) return;
+    closeRef.current = requestClose;
+    return () => {
+      if (closeRef.current === requestClose) {
+        closeRef.current = null;
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  }, [closeRef, requestClose]);
 
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs md:p-4 app-backdrop-enter"
-      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center md:p-4"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className={`w-full ${maxWidthClass} rounded-t-3xl md:rounded-2xl bg-white dark:bg-slate-900 border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl pb-safe md:pb-0 ios-sheet-enter overflow-hidden`}
+        ref={backdropRef}
+        aria-hidden="true"
+        onClick={requestClose}
+        className={`absolute inset-0 bg-slate-950/50 backdrop-blur-xs ${backdropClassName}`}
+      />
+      <div
+        ref={sheetRef}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-2xl bg-white dark:bg-slate-900 border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl pb-safe md:pb-0 overflow-hidden ${sheetClassName}`}
       >
-        <div className="md:hidden pt-3 pb-1 flex justify-center" aria-hidden="true">
+        <div
+          data-sheet-handle="true"
+          onClick={requestClose}
+          className="md:hidden pt-3 pb-1.5 flex justify-center shrink-0 cursor-pointer touch-none"
+          aria-hidden="true"
+        >
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
 
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div
+          data-sheet-handle="true"
+          className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 touch-none md:touch-auto"
+        >
           <div className="min-w-0">
             <h2 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-slate-100 leading-tight truncate">
               {title}
@@ -248,7 +271,7 @@ const SheetModal: React.FC<{
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             aria-label="Close"
             className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer shrink-0"
           >
@@ -370,7 +393,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
   onOpenDeckInMindmap,
   onNotify,
 }) => {
-  const [activeTab, setActiveTab] = useState<'presentation' | 'mindmaps'>('presentation');
+  const [activeTab, setActiveTab] = useState<'mindmaps' | 'presentation'>('mindmaps');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Unified single-focus accordion state (all collapsed by default)
@@ -629,10 +652,21 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
     [globalFrames, frameCategoryFilter]
   );
 
-  const closeModal = () => {
+  const sheetCloseRef = useRef<(() => void) | null>(null);
+
+  const dismissModalImmediately = () => {
     if (isSubmitting) return;
     setModal(null);
     setUploadError(null);
+  };
+
+  const closeModal = () => {
+    if (isSubmitting) return;
+    if (sheetCloseRef.current) {
+      sheetCloseRef.current();
+    } else {
+      dismissModalImmediately();
+    }
   };
 
   // --- Track / Act / Card modal openers ---
@@ -1103,25 +1137,9 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
   return (
     <div className="flex-1 overflow-y-auto chunk-scroll bg-slate-50 dark:bg-slate-950">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:py-6 pb-safe-nav md:pb-8 space-y-4 sm:space-y-5">
-        {/* Top Tab Header: Tracks / Mindmaps + Context Actions */}
+        {/* Top Tab Header: Mindmaps / Tracks + Context Actions */}
         <section className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
           <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-full sm:w-auto">
-            <button
-              type="button"
-              onClick={() => {
-                setActiveTab('presentation');
-                setOpenSection(null);
-                setOpenActId(null);
-                setOpenBranchId(null);
-              }}
-              className={`h-9 md:h-8 px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                activeTab === 'presentation'
-                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              Tracks
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -1137,6 +1155,22 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
               }`}
             >
               Mindmaps
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('presentation');
+                setOpenSection(null);
+                setOpenActId(null);
+                setOpenBranchId(null);
+              }}
+              className={`h-9 md:h-8 px-4 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                activeTab === 'presentation'
+                  ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              Tracks
             </button>
           </div>
 
@@ -2135,7 +2169,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 1. Create / Edit Track */}
       {modal?.type === 'track-form' && (
-        <SheetModal title={modal.track ? 'Edit Track' : 'New Track'} onClose={closeModal}>
+        <SheetModal title={modal.track ? 'Edit Track' : 'New Track'} onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <form onSubmit={(e) => void handleTrackFormSubmit(e)}>
             <div className="p-5 space-y-4">
               <div className="space-y-1.5">
@@ -2190,7 +2224,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 2. Delete Track */}
       {modal?.type === 'track-delete' && (
-        <SheetModal title="Delete Track" subtitle={modal.track.name} onClose={closeModal}>
+        <SheetModal title="Delete Track" subtitle={modal.track.name} onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Delete <span className="font-bold text-slate-900 dark:text-white">{modal.track.name}</span> (
@@ -2224,7 +2258,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
         <SheetModal
           title={modal.act ? 'Edit Action' : 'New Action'}
           subtitle={modal.trackName}
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <form onSubmit={(e) => void handleActFormSubmit(e)}>
             <div className="p-5 space-y-4">
@@ -2337,7 +2371,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
         <SheetModal
           title="Delete Action"
           subtitle={`${modal.act.icon} ${modal.act.title}`}
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -2372,7 +2406,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
           title={modal.card ? 'Edit Card' : 'New Card'}
           subtitle={`${modal.trackName} · ${modal.act.icon} ${modal.act.title}`}
           maxWidthClass="md:max-w-lg"
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <form onSubmit={(e) => void handleCardFormSubmit(e)}>
             <div className="p-5 space-y-4 max-h-[72dvh] overflow-y-auto chunk-scroll">
@@ -2547,7 +2581,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
         <SheetModal
           title="Delete Card"
           subtitle={`${modal.card.icon} ${modal.card.intentTag}`}
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-3">
@@ -2577,7 +2611,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 7. Import Tracks JSON */}
       {modal?.type === 'track-import' && (
-        <SheetModal title="Import Tracks" maxWidthClass="md:max-w-lg" onClose={closeModal}>
+        <SheetModal title="Import Tracks" maxWidthClass="md:max-w-lg" onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <form onSubmit={(e) => void handleRunImport(e)}>
             <div className="p-5 space-y-3">
               <textarea
@@ -2657,7 +2691,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 8. Create / Edit Deck */}
       {modal?.type === 'deck-form' && (
-        <SheetModal title={modal.deck ? 'Edit Deck' : 'New Deck'} onClose={closeModal}>
+        <SheetModal title={modal.deck ? 'Edit Deck' : 'New Deck'} onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <form onSubmit={(e) => void handleDeckFormSubmit(e)}>
             <div className="p-5 space-y-4">
               <div className="space-y-1.5">
@@ -2712,7 +2746,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 9. Delete Deck */}
       {modal?.type === 'deck-delete' && (
-        <SheetModal title="Delete Deck" subtitle={modal.deck.word} onClose={closeModal}>
+        <SheetModal title="Delete Deck" subtitle={modal.deck.word} onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Delete <span className="font-bold text-slate-900 dark:text-white">{modal.deck.word}</span> (
@@ -2745,7 +2779,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
         <SheetModal
           title={modal.branch ? 'Edit Branch' : 'New Branch'}
           subtitle={modal.deckWord}
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <form onSubmit={(e) => void handleBranchFormSubmit(e)}>
             <div className="p-5 space-y-4">
@@ -2811,7 +2845,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 11. Delete Branch */}
       {modal?.type === 'branch-delete' && (
-        <SheetModal title="Delete Branch" subtitle={modal.branch.title} onClose={closeModal}>
+        <SheetModal title="Delete Branch" subtitle={modal.branch.title} onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Delete <span className="font-bold text-slate-900 dark:text-white">{modal.branch.title}</span> (
@@ -2845,7 +2879,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
           title={modal.leaf ? 'Edit Phrase' : 'New Phrase'}
           subtitle={`${modal.deck.word} · ${modal.branch.title}`}
           maxWidthClass="md:max-w-lg"
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <form onSubmit={(e) => void handleLeafFormSubmit(e)}>
             <div className="p-5 space-y-4 max-h-[72dvh] overflow-y-auto chunk-scroll">
@@ -2939,7 +2973,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
         <SheetModal
           title="Delete Phrase"
           subtitle={`${modal.leaf.icon || '💬'} ${modal.leaf.phrase}`}
-          onClose={closeModal}
+          onClose={dismissModalImmediately} closeRef={sheetCloseRef}
         >
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -2969,7 +3003,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 14. Create / Edit Frame */}
       {modal?.type === 'frame-form' && (
-        <SheetModal title={modal.frame ? 'Edit Frame' : 'New Frame'} onClose={closeModal}>
+        <SheetModal title={modal.frame ? 'Edit Frame' : 'New Frame'} onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <form onSubmit={(e) => void handleFrameFormSubmit(e)}>
             <div className="p-5 space-y-4">
               <div className="space-y-1.5">
@@ -3060,7 +3094,7 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
 
       {/* 15. Delete Frame */}
       {modal?.type === 'frame-delete' && (
-        <SheetModal title="Delete Frame" onClose={closeModal}>
+        <SheetModal title="Delete Frame" onClose={dismissModalImmediately} closeRef={sheetCloseRef}>
           <div className="p-5">
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
               Delete <span className="font-bold text-slate-900 dark:text-white">{modal.frame.text}</span>?

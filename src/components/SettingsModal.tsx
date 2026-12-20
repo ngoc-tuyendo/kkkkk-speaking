@@ -3,7 +3,6 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  Database,
   Download,
   Eye,
   EyeOff,
@@ -36,6 +35,7 @@ import {
   subscribeVoicesChanged,
 } from '../utils/speech';
 import { BrandMark } from './BrandMark';
+import { useIosSheetMotion } from '../hooks/useIosSheetMotion';
 
 interface SettingsModalProps {
   theme: AppTheme;
@@ -50,15 +50,14 @@ interface SettingsModalProps {
   onImportFullBackup: (rawJson: string) => Promise<boolean>;
   onDeletePracticeLog: (logId: string) => void;
   onNotify?: (message: string, tone?: 'success' | 'error') => void;
-  onOpenDataManager: () => void;
   onOpenSplashOverview: () => void;
   onClose: () => void;
 }
 
-const TTS_OPTIONS: { value: TtsRate; label: string; hint: string }[] = [
-  { value: 0.75, label: '0.75x', hint: 'Slow' },
-  { value: 1, label: '1.0x', hint: 'Normal' },
-  { value: 1.2, label: '1.2x', hint: 'Fast' },
+const TTS_OPTIONS: { value: TtsRate; label: string }[] = [
+  { value: 0.75, label: '0.75x' },
+  { value: 1, label: '1.0x' },
+  { value: 1.2, label: '1.2x' },
 ];
 
 const VOICE_PREVIEW_SAMPLE = 'To be honest, practicing out loud makes a huge difference.';
@@ -76,7 +75,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onImportFullBackup,
   onDeletePracticeLog,
   onNotify,
-  onOpenDataManager,
   onOpenSplashOverview,
   onClose,
 }) => {
@@ -276,13 +274,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   };
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const { sheetRef, backdropRef, requestClose, sheetClassName, backdropClassName } =
+    useIosSheetMotion<HTMLDivElement, HTMLDivElement>({
+      onClose,
+      variant: 'modal',
+    });
 
   const handleBackToMain = () => {
     stopSpeaking();
@@ -302,24 +298,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             ? 'Voice'
             : `${BRAND_NAME} Settings`
       }
-      className="fixed inset-0 z-40 flex items-end md:items-center justify-center bg-slate-950/50 backdrop-blur-xs md:p-4 app-backdrop-enter"
-      onClick={onClose}
+      className="fixed inset-0 z-[60] flex items-end md:items-center justify-center md:p-4"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full md:max-w-md rounded-t-3xl md:rounded-2xl bg-white dark:bg-slate-900 border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl pb-safe md:pb-0 ios-sheet-enter overflow-hidden"
+        ref={backdropRef}
+        aria-hidden="true"
+        onClick={requestClose}
+        className={`absolute inset-0 bg-slate-950/50 backdrop-blur-xs ${backdropClassName}`}
+      />
+      <div
+        ref={sheetRef}
+        className={`relative z-10 w-full md:max-w-md max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-2xl bg-white dark:bg-slate-900 border-t md:border border-slate-200 dark:border-slate-800 shadow-2xl pb-safe md:pb-0 overflow-hidden ${sheetClassName}`}
       >
         {/* Mobile iOS Drag Handle */}
         <div
-          onClick={onClose}
-          className="md:hidden pt-3 pb-1 flex justify-center cursor-pointer"
+          data-sheet-handle="true"
+          onClick={requestClose}
+          className="md:hidden pt-3 pb-1.5 flex justify-center shrink-0 cursor-pointer touch-none"
           aria-hidden="true"
         >
           <div className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
         </div>
 
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
+        <div
+          data-sheet-handle="true"
+          className="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0 touch-none md:touch-auto"
+        >
           {view === 'logs' || view === 'voice' ? (
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -358,7 +363,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={requestClose}
             title="Close"
             aria-label="Close"
             className="w-9 h-9 inline-flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer shrink-0"
@@ -382,26 +387,26 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeTheme('light')}
-                  className={`h-9 inline-flex items-center justify-center gap-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    theme === 'light'
+                  title="Light"
+                  aria-label="Light theme"
+                  className={`h-9 inline-flex items-center justify-center px-3 rounded-lg transition-colors cursor-pointer ${theme === 'light'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
-                  <Sun className="w-3.5 h-3.5 text-amber-500" />
-                  <span>Light</span>
+                  <Sun className="w-4 h-4 text-amber-500" />
                 </button>
                 <button
                   type="button"
                   onClick={() => onChangeTheme('dark')}
-                  className={`h-9 inline-flex items-center justify-center gap-2 px-3 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                    theme === 'dark'
+                  title="Dark"
+                  aria-label="Dark theme"
+                  className={`h-9 inline-flex items-center justify-center px-3 rounded-lg transition-colors cursor-pointer ${theme === 'dark'
                       ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                       : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                  }`}
+                    }`}
                 >
-                  <Moon className="w-3.5 h-3.5 text-indigo-400" />
-                  <span>Dark</span>
+                  <Moon className="w-4 h-4 text-indigo-400" />
                 </button>
               </div>
             </section>
@@ -426,17 +431,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       key={opt.value}
                       type="button"
                       onClick={() => onChangeTtsRate(opt.value)}
-                      className={`h-11 flex flex-col items-center justify-center px-2 rounded-lg transition-colors cursor-pointer ${
-                        active
+                      className={`h-9 flex items-center justify-center px-2 rounded-lg transition-colors cursor-pointer ${active
                           ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                           : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
+                        }`}
                     >
-                      <span className="text-xs font-bold tabular-nums leading-tight">
+                      <span className="text-xs font-bold tabular-nums leading-none">
                         {opt.label}
-                      </span>
-                      <span className="text-[10.5px] opacity-75 leading-tight mt-0.5">
-                        {opt.hint}
                       </span>
                     </button>
                   );
@@ -466,16 +467,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     <button
                       type="button"
                       onClick={() => handlePreviewVoice(ttsVoiceUri, '__current__')}
-                      title="Test voice"
-                      aria-label="Test current voice"
-                      className={`h-8 md:h-7 inline-flex items-center gap-1 px-2.5 md:px-2 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                        previewingVoiceKey === '__current__'
+                      title="Preview voice"
+                      aria-label="Preview current voice"
+                      className={`w-8 h-8 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg transition-colors cursor-pointer ${previewingVoiceKey === '__current__'
                           ? 'bg-slate-900 dark:bg-blue-600 text-white'
                           : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
-                      }`}
+                        }`}
                     >
-                      <Volume2 className="w-3 h-3" />
-                      <span>Test</span>
+                      <Volume2 className="w-3.5 h-3.5" />
                     </button>
 
                     <button
@@ -499,13 +498,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   <span>AI Coach</span>
                 </span>
                 <span
-                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${
-                    serverAiConfigured
+                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${serverAiConfigured
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
                       : savedGeminiKey
                         ? 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300'
                         : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
-                  }`}
+                    }`}
                 >
                   {serverAiConfigured
                     ? 'Server .env'
@@ -564,17 +562,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   disabled={isExportingBackup}
                   onClick={() => void onExportFullBackup()}
-                  className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 text-white text-xs font-semibold whitespace-nowrap cursor-pointer disabled:opacity-50 transition-colors"
+                  title={isExportingBackup ? 'Exporting...' : 'Backup'}
+                  aria-label={isExportingBackup ? 'Exporting backup' : 'Backup'}
+                  className="h-9 inline-flex items-center justify-center px-3 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 text-white cursor-pointer disabled:opacity-50 transition-colors"
                 >
-                  <Download className="w-3.5 h-3.5 shrink-0" />
-                  <span className="truncate">
-                    {isExportingBackup ? 'Exporting...' : 'Backup'}
-                  </span>
+                  <Download className={`w-4 h-4 shrink-0 ${isExportingBackup ? 'animate-pulse' : ''}`} />
                 </button>
 
-                <label className="h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap cursor-pointer transition-colors">
-                  <Upload className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span>Restore</span>
+                <label
+                  title="Restore"
+                  aria-label="Restore"
+                  className="h-9 inline-flex items-center justify-center px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 cursor-pointer transition-colors"
+                >
+                  <Upload className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <input
                     type="file"
                     accept=".json,application/json"
@@ -645,21 +645,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   type="button"
                   onClick={() => {
                     onClose();
-                    onOpenDataManager();
-                  }}
-                  className="w-full h-11 px-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors cursor-pointer"
-                >
-                  <span className="inline-flex items-center gap-2.5 text-xs font-semibold text-slate-800 dark:text-slate-200 min-w-0">
-                    <Database className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
-                    <span className="truncate">Data</span>
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
                     onOpenSplashOverview();
                   }}
                   className="w-full h-11 px-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-100/80 dark:hover:bg-slate-800 transition-colors cursor-pointer"
@@ -714,11 +699,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setVoiceRegionFilter(opt.id)}
-                    className={`h-7 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                      voiceRegionFilter === opt.id
+                    className={`h-7 px-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${voiceRegionFilter === opt.id
                         ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -731,11 +715,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               {/* Auto Option */}
               {!voiceSearch.trim() && voiceRegionFilter === 'all' && (
                 <div
-                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-colors ${
-                    !ttsVoiceUri
+                  className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-colors ${!ttsVoiceUri
                       ? 'bg-blue-50/70 dark:bg-blue-950/40 border-blue-200 dark:border-blue-800'
                       : 'bg-slate-50/60 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 hover:bg-slate-100/70 dark:hover:bg-slate-800'
-                  }`}
+                    }`}
                 >
                   <button
                     type="button"
@@ -761,11 +744,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                       onClick={() => handlePreviewVoice('', '__auto__')}
                       title="Test"
                       aria-label="Test Auto voice"
-                      className={`w-9 h-9 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg md:rounded-md transition-colors cursor-pointer ${
-                        previewingVoiceKey === '__auto__'
+                      className={`w-9 h-9 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg md:rounded-md transition-colors cursor-pointer ${previewingVoiceKey === '__auto__'
                           ? 'bg-slate-900 dark:bg-blue-600 text-white'
                           : 'text-slate-400 hover:bg-white dark:hover:bg-slate-700 hover:text-slate-800 dark:hover:text-white'
-                      }`}
+                        }`}
                     >
                       <Volume2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                     </button>
@@ -793,11 +775,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     return (
                       <div
                         key={voice.voiceURI}
-                        className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-colors ${
-                          isActive
+                        className={`flex items-center justify-between gap-2 px-3 py-2.5 transition-colors ${isActive
                             ? 'bg-blue-50/60 dark:bg-blue-950/35'
                             : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
-                        }`}
+                          }`}
                       >
                         <button
                           type="button"
@@ -825,11 +806,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => handlePreviewVoice(voice.voiceURI, voice.voiceURI)}
                             title={`Test ${voice.name}`}
                             aria-label={`Test ${voice.name}`}
-                            className={`w-9 h-9 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg md:rounded-md transition-colors cursor-pointer ${
-                              isPreviewing
+                            className={`w-9 h-9 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg md:rounded-md transition-colors cursor-pointer ${isPreviewing
                                 ? 'bg-slate-900 dark:bg-blue-600 text-white'
                                 : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white'
-                            }`}
+                              }`}
                           >
                             <Volume2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                           </button>
@@ -886,11 +866,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     key={opt.id}
                     type="button"
                     onClick={() => setLogSourceFilter(opt.id)}
-                    className={`h-7 px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                      logSourceFilter === opt.id
+                    className={`h-7 px-2.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${logSourceFilter === opt.id
                         ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
                         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                    }`}
+                      }`}
                   >
                     {opt.label}
                   </button>
@@ -933,11 +912,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                             onClick={() => handleSpeakLog(log.id, log.customSentence)}
                             title="Listen"
                             aria-label="Listen"
-                            className={`w-9 h-9 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg md:rounded-md transition-colors cursor-pointer ${
-                              speakingLogId === log.id
+                            className={`w-9 h-9 md:w-7 md:h-7 inline-flex items-center justify-center rounded-lg md:rounded-md transition-colors cursor-pointer ${speakingLogId === log.id
                                 ? 'bg-slate-900 dark:bg-blue-600 text-white'
                                 : 'text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-800 dark:hover:text-white'
-                            }`}
+                              }`}
                           >
                             <Volume2 className="w-4 h-4 md:w-3.5 md:h-3.5" />
                           </button>

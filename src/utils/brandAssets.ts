@@ -1,7 +1,7 @@
 import { exportBlobOrShare, type ExportTransferResult } from '../services/fileTransfer';
 
 export const BRAND_NAME = 'kkkkk';
-export const BRAND_TAGLINE = 'Think in Chunks · Speak Naturally';
+export const BRAND_TAGLINE = 'Luyện cho kkkkk bon mồm';
 
 export type BrandAssetKind = 'icon-only' | 'splash' | 'splash-dark';
 

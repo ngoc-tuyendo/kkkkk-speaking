@@ -20,6 +20,7 @@ import {
   PresentationAct,
 } from '../types/presentation';
 import { isSpeechSupported, speakEnglish, stopSpeaking } from '../utils/speech';
+import { useIosSheetMotion } from '../hooks/useIosSheetMotion';
 import { MnemonicVisual } from './MnemonicVisual';
 import { VoiceCoachWidget } from './VoiceCoachWidget';
 
@@ -95,13 +96,11 @@ export const TrackCardDrawer: React.FC<TrackCardDrawerProps> = ({
     setContextNote('');
   }, [card.id]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const { sheetRef, backdropRef, requestClose, sheetClassName, backdropClassName } =
+    useIosSheetMotion<HTMLElement, HTMLDivElement>({
+      onClose,
+      variant: 'drawer',
+    });
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -161,26 +160,32 @@ export const TrackCardDrawer: React.FC<TrackCardDrawerProps> = ({
   return (
     <>
       <div
-        onClick={onClose}
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden app-backdrop-enter"
+        ref={backdropRef}
+        onClick={requestClose}
+        className={`fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden ${backdropClassName}`}
         aria-hidden="true"
       />
 
       <aside
+        ref={sheetRef}
         aria-label={`Practice ${card.intentTag}`}
-        className="fixed inset-x-0 bottom-0 max-h-[88dvh] rounded-t-3xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:rounded-none lg:static w-full md:max-w-[480px] lg:w-[456px] xl:w-[480px] shrink-0 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 shadow-2xl lg:shadow-none flex flex-col md:h-full z-50 pb-safe overflow-hidden app-drawer-enter"
+        className={`fixed inset-x-0 bottom-0 max-h-[88dvh] rounded-t-3xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:rounded-none lg:static w-full md:max-w-[480px] lg:w-[456px] xl:w-[480px] shrink-0 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 shadow-2xl lg:shadow-none flex flex-col md:h-full z-50 pb-safe overflow-hidden ${sheetClassName}`}
       >
         {/* Mobile iOS Drag Handle */}
         <div
-          onClick={onClose}
-          className="md:hidden pt-2.5 pb-1 flex justify-center shrink-0 cursor-pointer"
+          data-sheet-handle="true"
+          onClick={requestClose}
+          className="md:hidden pt-3 pb-1.5 flex justify-center shrink-0 cursor-pointer touch-none"
           aria-hidden="true"
         >
           <span className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
         </div>
 
         {/* Top Drawer Bar */}
-        <div className="flex items-center justify-between gap-3 px-5 py-2.5 md:py-3 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90">
+        <div
+          data-sheet-handle="true"
+          className="flex items-center justify-between gap-3 px-5 py-2.5 md:py-3 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90 touch-none md:touch-auto"
+        >
           <div className="flex items-center gap-2 min-w-0 text-xs">
             <span
               className={`w-5 h-5 rounded-md text-[11px] font-bold inline-flex items-center justify-center shrink-0 tabular-nums ${style.badge}`}
@@ -215,7 +220,7 @@ export const TrackCardDrawer: React.FC<TrackCardDrawerProps> = ({
             )}
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               title="Close"
               aria-label="Close"
               className="w-9 h-9 md:w-8 md:h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"

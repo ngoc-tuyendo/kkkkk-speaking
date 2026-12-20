@@ -38,6 +38,7 @@ import {
   splitSentenceWithTarget,
 } from '../utils/quiz';
 import { isSpeechSupported, speakEnglish, stopSpeaking } from '../utils/speech';
+import { useIosSheetMotion } from '../hooks/useIosSheetMotion';
 import { ChunkColorLegend, ChunkSegmentView } from './ChunkSegmentView';
 import { FrameQuickPicker } from './FrameQuickPicker';
 import { VoiceCoachWidget } from './VoiceCoachWidget';
@@ -122,13 +123,13 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
   const conjugation = useMemo(() => getPhraseConjugationOptions(leaf.phrase), [leaf.phrase]);
 
   // Tab 1: 3-Mode Composer state
-  const [composeMode, setComposeMode] = useState<FormulaType>('opener_core');
+  const [composeMode, setComposeMode] = useState<FormulaType>('free');
   const [selectedFixedId, setSelectedFixedId] = useState<string>('');
   const [selectedSemiId, setSelectedSemiId] = useState<string>('');
   const [selectedSandwichOpenerId, setSelectedSandwichOpenerId] = useState<string>('');
   const [selectedCloserId, setSelectedCloserId] = useState<string>('');
   const [coreForm, setCoreForm] = useState<string>(conjugation.options[0] ?? leaf.phrase);
-  const [beforeCoreText, setBeforeCoreText] = useState<string>('I really need to');
+  const [beforeCoreText, setBeforeCoreText] = useState<string>('');
   const [afterCoreText, setAfterCoreText] = useState<string>('');
 
   // Freeform & inline edit states
@@ -172,7 +173,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
     setEditingExampleId(null);
     setEditingText('');
     setCoreForm(conjugation.options[0] ?? leaf.phrase);
-    setBeforeCoreText('I need to');
+    setBeforeCoreText('');
     setAfterCoreText('');
     setQuestionIndex(0);
     setAnswerInput('');
@@ -222,13 +223,11 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
     }
   }, [quizQuestions.length, questionIndex]);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose]);
+  const { sheetRef, backdropRef, requestClose, sheetClassName, backdropClassName } =
+    useIosSheetMotion<HTMLElement, HTMLDivElement>({
+      onClose,
+      variant: 'drawer',
+    });
 
   useEffect(() => {
     return () => stopSpeaking();
@@ -486,26 +485,32 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
   return (
     <>
       <div
-        onClick={onClose}
-        className="fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden app-backdrop-enter"
+        ref={backdropRef}
+        onClick={requestClose}
+        className={`fixed inset-0 bg-slate-950/50 backdrop-blur-xs z-40 lg:hidden ${backdropClassName}`}
         aria-hidden="true"
       />
 
       <aside
+        ref={sheetRef}
         aria-label={`Practice ${leaf.phrase}`}
-        className="fixed inset-x-0 bottom-0 max-h-[88dvh] rounded-t-3xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:rounded-none lg:static w-full md:max-w-[480px] lg:w-[456px] xl:w-[480px] shrink-0 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 shadow-2xl lg:shadow-none flex flex-col md:h-full z-50 pb-safe overflow-hidden app-drawer-enter"
+        className={`fixed inset-x-0 bottom-0 max-h-[88dvh] rounded-t-3xl md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:rounded-none lg:static w-full md:max-w-[480px] lg:w-[456px] xl:w-[480px] shrink-0 bg-white dark:bg-slate-900 border-t md:border-t-0 md:border-l border-slate-200 dark:border-slate-800 shadow-2xl lg:shadow-none flex flex-col md:h-full z-50 pb-safe overflow-hidden ${sheetClassName}`}
       >
         {/* Mobile iOS Drag Handle Affordance */}
         <div
-          onClick={onClose}
-          className="md:hidden pt-2.5 pb-1 flex justify-center shrink-0 cursor-pointer"
+          data-sheet-handle="true"
+          onClick={requestClose}
+          className="md:hidden pt-3 pb-1.5 flex justify-center shrink-0 cursor-pointer touch-none"
           aria-hidden="true"
         >
           <span className="w-10 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600" />
         </div>
 
         {/* Top Drawer Bar */}
-        <div className="flex items-center justify-between gap-3 px-5 py-2.5 md:py-3 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90">
+        <div
+          data-sheet-handle="true"
+          className="flex items-center justify-between gap-3 px-5 py-2.5 md:py-3 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50/70 dark:bg-slate-900/90 touch-none md:touch-auto"
+        >
           <div className="flex items-center gap-1.5 min-w-0 text-xs text-slate-600 dark:text-slate-400">
             <span className={`font-semibold truncate ${palette.accentText}`}>{branch.title}</span>
           </div>
@@ -537,7 +542,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="Close"
               className="w-9 h-9 md:w-8 md:h-8 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100 transition-colors cursor-pointer"
             >
@@ -684,7 +689,7 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
                 }`}
               >
                 <PenLine className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate tabular-nums">Practice ({leaf.userExamples.length})</span>
+                <span className="truncate">Practice</span>
               </button>
 
               <button
@@ -740,6 +745,17 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
                   <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 min-w-0">
                     <button
                       type="button"
+                      onClick={() => setComposeMode('free')}
+                      className={`h-8 md:h-7 min-w-0 px-1.5 rounded-lg text-xs md:text-[11.5px] font-semibold transition-all truncate cursor-pointer ${
+                        composeMode === 'free'
+                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                      }`}
+                    >
+                      Free
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setComposeMode('opener_core')}
                       className={`h-8 md:h-7 min-w-0 px-1.5 rounded-lg text-xs md:text-[11.5px] font-semibold transition-all truncate cursor-pointer ${
                         composeMode === 'opener_core'
@@ -759,17 +775,6 @@ export const PracticeDrawer: React.FC<PracticeDrawerProps> = ({
                       }`}
                     >
                       Sandwich
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setComposeMode('free')}
-                      className={`h-8 md:h-7 min-w-0 px-1.5 rounded-lg text-xs md:text-[11.5px] font-semibold transition-all truncate cursor-pointer ${
-                        composeMode === 'free'
-                          ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-xs'
-                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                      }`}
-                    >
-                      Free
                     </button>
                   </div>
                 </div>
