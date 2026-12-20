@@ -1,0 +1,281 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --app-font: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+@theme inline {
+  --font-sans: var(--app-font);
+  --font-mono: var(--app-font);
+  --font-serif: var(--app-font);
+}
+
+@layer base {
+  :root,
+  html,
+  body,
+  #root {
+    height: 100%;
+    font-family: var(--app-font);
+    overscroll-behavior-y: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *,
+  *::before,
+  *::after,
+  input,
+  textarea,
+  select,
+  option,
+  optgroup,
+  button,
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--app-font);
+  }
+
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* iOS Safe Area utilities (Notch / Dynamic Island / Home Indicator) */
+.pt-safe {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pb-safe-nav {
+  padding-bottom: 1.5rem;
+}
+
+.mindmap-dot-grid {
+  background-color: #f8fafc;
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.45) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+.dark .mindmap-dot-grid {
+  background-color: #0b1120;
+  background-image: radial-gradient(circle, rgba(51, 65, 85, 0.72) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+}
+
+/* 2D Mindmap Choreography & Active Path Flow */
+@keyframes mindmapFlowDash {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes mindmapHubBloom {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes mindmapNodeBloom {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.mindmap-flow-line {
+  stroke-dasharray: 5 7;
+  animation: mindmapFlowDash 900ms linear infinite;
+}
+
+.mindmap-hub-bloom {
+  animation: mindmapHubBloom 320ms var(--ease-spring) backwards;
+}
+
+.mindmap-node-bloom {
+  animation: mindmapNodeBloom 280ms var(--ease-spring) backwards;
+  animation-delay: var(--bloom-delay, 0ms);
+}
+
+.mindmap-camera-glide {
+  transition: transform 360ms var(--ease-spring);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Unified App Motion System (GPU-composited transform + opacity) */
+:root {
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes appViewEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes appBackdropFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes iosSheetSlideUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes appDialogPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes appDrawerSlideLeft {
+  from {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes appFlipReveal {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translate3d(0, 4px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+}
+
+@keyframes appToastPop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.app-view-enter {
+  animation: appViewEnter 240ms var(--ease-spring) both;
+}
+
+.app-backdrop-enter {
+  animation: appBackdropFade 200ms ease-out both;
+}
+
+.ios-sheet-enter {
+  animation: iosSheetSlideUp 280ms var(--ease-spring) both;
+}
+
+.app-drawer-enter {
+  animation: iosSheetSlideUp 280ms var(--ease-spring) both;
+}
+
+@media (min-width: 768px) {
+  .ios-sheet-enter {
+    animation: appDialogPop 240ms var(--ease-spring) both;
+  }
+
+  .app-drawer-enter {
+    animation: appDrawerSlideLeft 260ms var(--ease-spring) both;
+  }
+}
+
+.app-flip-reveal {
+  animation: appFlipReveal 220ms var(--ease-spring) both;
+}
+
+.app-toast-enter {
+  animation: appToastPop 240ms var(--ease-spring) both;
+}
+
+/* Subtle custom scrollbars for drawers & modals */
+.chunk-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.chunk-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.chunk-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.chunk-scroll::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.chunk-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+.dark .chunk-scroll::-webkit-scrollbar-thumb {
+  background-color: #334155;
+}
+
+.dark .chunk-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: #475569;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

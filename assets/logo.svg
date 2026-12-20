@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="bgGradLight" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="52%" stop-color="#273558" />
+      <stop offset="100%" stop-color="#3730A3" />
+    </linearGradient>
+    <radialGradient id="ambientGlowLight" cx="50%" cy="48%" r="52%">
+      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.32" />
+      <stop offset="62%" stop-color="#1E293B" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="stemGrad" x1="340" y1="246" x2="340" y2="778" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E2E8F0" />
+    </linearGradient>
+    <linearGradient id="armTopGrad" x1="340" y1="566" x2="674" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F1F5F9" />
+      <stop offset="55%" stop-color="#FDBA74" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+    <linearGradient id="armBottomGrad" x1="460" y1="470" x2="684" y2="742" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FB923C" />
+      <stop offset="100%" stop-color="#C084FC" />
+    </linearGradient>
+    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowOrange" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.7" />
+      <stop offset="50%" stop-color="#FB923C" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="glowPurple" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#C084FC" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="#1E293B" />
+  <rect width="1024" height="1024" fill="url(#bgGradLight)" />
+  <rect width="1024" height="1024" fill="url(#ambientGlowLight)" />
+  <circle cx="512" cy="512" r="364" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="2" />
+  <path d="M 674 300 Q 758 520 684 742" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 18" />
+
+  <path d="M 340 246 L 340 778" stroke="url(#stemGrad)" stroke-width="44" stroke-linecap="round" />
+  <path d="M 340 566 L 674 300" stroke="url(#armTopGrad)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M 460 470 L 684 742" stroke="url(#armBottomGrad)" stroke-width="34" stroke-linecap="round" stroke-linejoin="round" />
+
+  <circle cx="674" cy="300" r="102" fill="url(#glowBlue)" />
+  <circle cx="674" cy="300" r="44" fill="#38BDF8" />
+  <circle cx="674" cy="300" r="17" fill="#E0F2FE" />
+
+  <circle cx="460" cy="470" r="112" fill="url(#glowOrange)" />
+  <circle cx="460" cy="470" r="48" fill="#FB923C" />
+  <circle cx="460" cy="470" r="19" fill="#FFEDD5" />
+
+  <circle cx="684" cy="742" r="102" fill="url(#glowPurple)" />
+  <circle cx="684" cy="742" r="44" fill="#C084FC" />
+  <circle cx="684" cy="742" r="17" fill="#F3E8FF" />
+</svg>

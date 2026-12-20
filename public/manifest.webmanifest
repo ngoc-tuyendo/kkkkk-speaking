@@ -1,0 +1,19 @@
+{
+  "name": "kkkkk",
+  "short_name": "kkkkk",
+  "description": "Think in Chunks · Speak Naturally — Ứng dụng học cụm từ tiếng Anh qua Mindmap & Chunking 3 lớp hoàn toàn offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0F172A",
+  "background_color": "#0F172A",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
