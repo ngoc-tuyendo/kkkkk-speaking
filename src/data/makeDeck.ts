@@ -526,7 +526,7 @@ export const SAMPLE_IMPORT_JSON = JSON.stringify(
   2
 );
 
-export const JSON_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ kiến thức về động từ "[TÊN TỪ, VD: GET / GO / TAKE]" mà chúng ta vừa học trong cuộc trò chuyện này thành DUY NHẤT 1 file JSON chuẩn để tôi import trực tiếp vào ứng dụng học nói tiếng Anh kkkkk.
+export const JSON_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ kiến thức về động từ "[TÊN TỪ, VD: GET / GO / TAKE]" mà chúng ta vừa học trong cuộc trò chuyện này thành DUY NHẤT 1 file JSON chuẩn để tôi import trực tiếp vào ứng dụng học nói tiếng Anh Speaking.
 
 1. Quy tắc tổng hợp nội dung:
 - Ưu tiên tối đa nội dung đã học ở trên: đưa đầy đủ các cụm từ (collocations, phrasal verbs, chunks), sắc thái nghĩa, cảnh báo lỗi sai và các câu tôi đã tự đặt/luyện tập vào đúng lá tương ứng.
@@ -608,7 +608,7 @@ export const JSON_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ kiến thức
 
 Yêu cầu đầu ra: Chỉ xuất duy nhất 1 khối code json sạch, không thêm lời giải thích trước hay sau để tôi copy import thẳng vào app.`;
 
-export const FRAMES_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ các khung câu giao tiếp (Speaking Frames / Discourse Markers / Openers & Closers) mà chúng ta đã học hoặc thảo luận trong cuộc trò chuyện này thành DUY NHẤT 1 file JSON chuẩn để tôi import trực tiếp vào thư viện Global Frames của ứng dụng học nói tiếng Anh kkkkk.
+export const FRAMES_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ các khung câu giao tiếp (Speaking Frames / Discourse Markers / Openers & Closers) mà chúng ta đã học hoặc thảo luận trong cuộc trò chuyện này thành DUY NHẤT 1 file JSON chuẩn để tôi import trực tiếp vào thư viện Global Frames của ứng dụng học nói tiếng Anh Speaking.
 
 1. Quy tắc chọn lọc & phân loại Frames (đúng 3 loại của app):
 - "fixed_opener": Khung mở câu cố định (đóng băng 100%, không cần chia thì hay điền khe, ghép thẳng đầu câu và thường kết thúc bằng dấu phẩy ",").

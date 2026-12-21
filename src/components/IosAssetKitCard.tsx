@@ -33,9 +33,9 @@ const IphoneHomePreview: React.FC<{ mode: 'light' | 'dark' }> = ({ mode }) => {
         </span>
       </div>
 
-      {/* Simulated iPhone icon grid with kkkkk squircle */}
+      {/* Simulated iPhone icon grid with Speaking squircle */}
       <div className="grid grid-cols-4 gap-2.5 items-start py-1">
-        {/* Highlighted kkkkk App Icon */}
+        {/* Highlighted Speaking App Icon */}
         <div className="flex flex-col items-center gap-1.5">
           <div
             className={`w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-[22.5%] overflow-hidden ${

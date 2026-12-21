@@ -282,9 +282,9 @@ export async function exportFullBackupFile(): Promise<{
   const json = JSON.stringify(snapshot, null, 2);
   const dateTag = new Date().toISOString().slice(0, 10);
   const result = await exportFileOrShare({
-    filename: `kkkkk-full-backup-${dateTag}.json`,
+    filename: `speaking-full-backup-${dateTag}.json`,
     mimeType: 'application/json',
-    title: 'kkkkk Full Offline Backup',
+    title: 'Speaking Full Offline Backup',
     content: json,
   });
   return { result, json };

@@ -1,6 +1,6 @@
-# Hướng dẫn đóng gói kkkkk lên iPhone (Capacitor + Xcode)
+# Hướng dẫn đóng gói Speaking lên iPhone (Capacitor + Xcode)
 
-Ứng dụng **kkkkk** (*Think in Chunks · Speak Naturally*) chạy **100% cục bộ và offline** bằng IndexedDB trên thiết bị (không cần máy chủ Node.js/Express khi cài lên iPhone).
+Ứng dụng **Speaking** (*Think in Chunks · Speak Naturally*) chạy **100% cục bộ và offline** bằng IndexedDB trên thiết bị (không cần máy chủ Node.js/Express khi cài lên iPhone).
 
 ## Yêu cầu trên MacBook
 - **Node.js** `>= 18`
@@ -28,7 +28,7 @@ npx cap add ios
 
 ## Bước 2: Tạo App Icon & LaunchScreen chuẩn iPhone
 
-Project đã có sẵn `assets/logo.svg` và `assets/logo-dark.svg` (`1024×1024`). Ngoài ra, bạn có thể mở tab **Data** ngay trong ứng dụng **kkkkk** → thẻ **iOS App Icon & Splash Kit** để tải 3 tệp PNG chuẩn Apple Xcode (`icon-only.png`, `splash.png`, `splash-dark.png`) và thả vào thư mục `assets/`:
+Project đã có sẵn `assets/logo.svg` và `assets/logo-dark.svg` (`1024×1024`). Ngoài ra, bạn có thể mở tab **Data** ngay trong ứng dụng **Speaking** → thẻ **iOS App Icon & Splash Kit** để tải 3 tệp PNG chuẩn Apple Xcode (`icon-only.png`, `splash.png`, `splash-dark.png`) và thả vào thư mục `assets/`:
 
 ```bash
 # Tự động tạo toàn bộ AppIcon và LaunchScreen cho Xcode từ thư mục assets/
@@ -46,7 +46,7 @@ npm run cap:open
 2. Trong Xcode, chọn mục **App** ở cây thư mục bên trái → tab **Signing & Capabilities**.
 3. Tích **Automatically manage signing**, chọn **Team** (Apple ID của bạn). Nếu cần, đổi `Bundle Identifier` duy nhất (mặc định: `com.kkkkk.studio`).
 4. Chọn thiết bị iPhone của bạn ở thanh trên cùng và bấm **Run (▶)**.
-5. Lần đầu cài trên iPhone, mở **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị** để cấp quyền tin cậy cho ứng dụng **kkkkk**.
+5. Lần đầu cài trên iPhone, mở **Cài đặt → Cài đặt chung → Quản lý VPN & Thiết bị** để cấp quyền tin cậy cho ứng dụng **Speaking**.
 
 ## Cập nhật sau khi chỉnh sửa code
 Mỗi khi chỉnh sửa giao diện hoặc dữ liệu trong project, chỉ cần chạy lại:

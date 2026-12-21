@@ -489,7 +489,7 @@ export const SAMPLE_TRACK_JSON_TEMPLATE = JSON.stringify(
   2
 );
 
-export const TRACK_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ cấu trúc nói / khung lập luận / mẫu câu thuyết trình mà chúng ta vừa học hoặc xây dựng trong cuộc trò chuyện này thành DUY NHẤT 1 file JSON chuẩn để tôi import trực tiếp vào mục Track của ứng dụng học nói tiếng Anh kkkkk.
+export const TRACK_GENERATOR_PROMPT = `Hãy tổng hợp toàn bộ cấu trúc nói / khung lập luận / mẫu câu thuyết trình mà chúng ta vừa học hoặc xây dựng trong cuộc trò chuyện này thành DUY NHẤT 1 file JSON chuẩn để tôi import trực tiếp vào mục Track của ứng dụng học nói tiếng Anh Speaking.
 
 1. Quy tắc cấu trúc 1 Track:
 - 1 Track đại diện cho 1 tình huống nói hoặc kịch bản trình bày hoàn chỉnh (VD: "Track A — Deep-Dive Concept & Insight", "Track B — Product Pitch & Trade-offs", "Track C — Seminar Q&A & Defense", "Track D — Daily Standup & Blocker Update").

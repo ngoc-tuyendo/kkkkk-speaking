@@ -112,9 +112,9 @@ export async function exportLibraryBackup(
   const content = buildMindmapBackupJson(decks, activeDeckId, globalFrames, comboStories);
   const dateTag = new Date().toISOString().slice(0, 10);
   return exportFileOrShare({
-    filename: `kkkkk-mindmaps-${dateTag}.json`,
+    filename: `speaking-mindmaps-${dateTag}.json`,
     mimeType: 'application/json',
-    title: 'kkkkk Mindmaps Backup',
+    title: 'Speaking Mindmaps Backup',
     content,
   });
 }

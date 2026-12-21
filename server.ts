@@ -449,7 +449,7 @@ async function startServer() {
     try {
       snapshotPath = await createDatabaseSnapshot();
       const dateTag = new Date().toISOString().slice(0, 10);
-      const downloadName = `kkkkk-${dateTag}.db`;
+      const downloadName = `speaking-${dateTag}.db`;
 
       res.download(snapshotPath, downloadName, () => {
         if (snapshotPath && fs.existsSync(snapshotPath)) {
@@ -989,11 +989,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`kkkkk local server running on http://localhost:${PORT}`);
+    console.log(`Speaking local server running on http://localhost:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start kkkkk server:', err);
+  console.error('Failed to start Speaking server:', err);
   process.exit(1);
 });

@@ -1,6 +1,6 @@
 import { exportBlobOrShare, type ExportTransferResult } from '../services/fileTransfer';
 
-export const BRAND_NAME = 'kkkkk';
+export const BRAND_NAME = 'Speaking';
 export const BRAND_TAGLINE = 'Luyện cho kkkkk bon mồm';
 
 export type BrandAssetKind = 'icon-only' | 'splash' | 'splash-dark';
@@ -145,7 +145,7 @@ function buildBigBenBookLayers(prefix: string): string {
     font-size="148"
     font-weight="400"
     letter-spacing="12"
-  >${BRAND_NAME}</text>
+  >kkkkk</text>
 
   <circle cx="526" cy="852" r="15" fill="#C8102E" />
   <circle cx="584" cy="852" r="13" fill="#FFFFFF" stroke="#C8102E" stroke-width="5" />
@@ -153,7 +153,7 @@ function buildBigBenBookLayers(prefix: string): string {
 }
 
 /**
- * Generates the canonical full-bleed 1024x1024 square SVG for the kkkkk App Icon.
+ * Generates the canonical full-bleed 1024x1024 square SVG for the Speaking App Icon.
  * Zero outer border-radius so Apple iOS applies its native superellipse squircle mask cleanly.
  */
 export function buildAppIconSvg(_variant: 'dark' | 'light' = 'light'): string {
@@ -196,7 +196,7 @@ export function buildSplashSvg(theme: 'light' | 'dark'): string {
   <rect width="2732" height="2732" fill="url(#splashAura)" />
   <circle cx="1366" cy="1220" r="410" stroke="${ringStroke}" stroke-opacity="${ringOpacity}" stroke-width="2" />
 
-  <!-- Centered kkkkk Big Ben Notebook squircle app icon -->
+  <!-- Centered Speaking Big Ben Notebook squircle app icon -->
   <g transform="translate(1156 1010) scale(0.41015625)">
     <g clip-path="url(#squircleClip)">${buildBigBenBookLayers('sp')}
     </g>

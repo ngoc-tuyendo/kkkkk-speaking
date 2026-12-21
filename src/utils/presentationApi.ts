@@ -226,9 +226,9 @@ export async function downloadPresentationJsonExport(): Promise<ExportTransferRe
   const content = await getPresentationJsonExportString();
   const dateTag = new Date().toISOString().slice(0, 10);
   return exportFileOrShare({
-    filename: `kkkkk-tracks-${dateTag}.json`,
+    filename: `speaking-tracks-${dateTag}.json`,
     mimeType: 'application/json',
-    title: 'kkkkk Tracks & Chunk Bank JSON',
+    title: 'Speaking Tracks & Chunk Bank JSON',
     content,
   });
 }

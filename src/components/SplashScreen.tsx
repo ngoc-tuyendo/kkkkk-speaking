@@ -11,7 +11,7 @@ interface SplashScreenProps {
 }
 
 /**
- * Smooth ~0.9s launch Splash Screen for "kkkkk" adapting to Light (#F8FAFC) and Dark (#0F172A).
+ * Smooth ~0.9s launch Splash Screen for "Speaking" adapting to Light (#F8FAFC) and Dark (#0F172A).
  * Bridges seamlessly after iOS LaunchScreen and provides instant in-app preview on Web.
  */
 export const SplashScreen: React.FC<SplashScreenProps> = ({

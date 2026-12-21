@@ -7,7 +7,7 @@ interface BrandMarkProps {
 }
 
 /**
- * Crisp inline vector mark for "kkkkk":
+ * Crisp inline vector mark for "Speaking":
  * Full-bleed warm ivory hardcover notebook (no outer blue border),
  * deep British navy spine, Union Jack ribbon bookmark tucked at top-right,
  * minimalist golden Big Ben silhouette, slim classic serif "kkkkk",

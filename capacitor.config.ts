@@ -1,6 +1,6 @@
 const config = {
   appId: 'com.kkkkk.studio',
-  appName: 'kkkkk',
+  appName: 'Speaking',
   webDir: 'dist',
   ios: {
     contentInset: 'never',
