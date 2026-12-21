@@ -57,9 +57,11 @@ const WalkingModeView = lazy(() =>
   import('./components/WalkingModeView').then((m) => ({ default: m.WalkingModeView }))
 );
 
+const APP_BACKGROUND_URL = `${import.meta.env.BASE_URL}background.jpg`;
+
 const ViewLoadingFallback: React.FC = () => (
-  <div className="flex-1 flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-    <Loader2 className="w-5 h-5 animate-spin text-slate-400 dark:text-slate-500" />
+  <div className="flex-1 flex items-center justify-center bg-transparent">
+    <Loader2 className="w-5 h-5 animate-spin text-slate-500 dark:text-slate-400" />
   </div>
 );
 import {
@@ -1357,6 +1359,19 @@ export default function App() {
 
   return (
     <>
+      {/* Fixed Full-Viewport App Background Wallpaper */}
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden"
+      >
+        <img
+          src={APP_BACKGROUND_URL}
+          alt=""
+          className="w-full h-full object-cover object-[center_58%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-slate-50/35 to-slate-100/45 dark:from-slate-950/65 dark:via-slate-950/55 dark:to-slate-950/70 transition-colors" />
+      </div>
+
       {showSplash && (
         <SplashScreen
           key={splashKey}
@@ -1368,13 +1383,13 @@ export default function App() {
       )}
 
       {isLoading ? (
-        <div className="h-[100dvh] w-screen flex flex-col items-center justify-center gap-3 bg-slate-50 dark:bg-slate-950 text-slate-700 dark:text-slate-200 pt-safe pb-safe">
+        <div className="relative z-10 h-[100dvh] w-screen flex flex-col items-center justify-center gap-3 bg-transparent text-slate-800 dark:text-slate-100 pt-safe pb-safe">
           <Loader2 className="w-6 h-6 animate-spin text-slate-900 dark:text-slate-100" />
           <p className="text-sm font-medium">Loading {BRAND_NAME}...</p>
         </div>
       ) : loadError ? (
-        <div className="h-[100dvh] w-screen flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950 pt-safe pb-safe">
-          <div className="max-w-md w-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4 text-center">
+        <div className="relative z-10 h-[100dvh] w-screen flex items-center justify-center p-6 bg-transparent pt-safe pb-safe">
+          <div className="max-w-md w-full p-6 rounded-2xl bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/80 dark:border-slate-800 shadow-sm space-y-4 text-center">
             <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center mx-auto">
               <AlertCircle className="w-5 h-5" />
             </div>
@@ -1397,7 +1412,7 @@ export default function App() {
           </div>
         </div>
       ) : (
-        <div className="h-[100dvh] w-screen flex flex-col overflow-hidden bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pt-safe transition-colors">
+        <div className="relative z-10 h-[100dvh] w-screen flex flex-col overflow-hidden bg-transparent text-slate-900 dark:text-slate-100 pt-safe transition-colors">
           {/* Active Workspace Content */}
           <div
             key={showSplashOverview ? 'splash-overview' : activeModule}
@@ -1521,8 +1536,8 @@ export default function App() {
           />
         </Suspense>
       ) : !activeDeck ? (
-        <main className="flex-1 flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950">
-          <div className="max-w-sm w-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4">
+        <main className="flex-1 flex items-center justify-center p-6 bg-transparent">
+          <div className="max-w-sm w-full p-6 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4 shadow-xs">
             <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto">
               <Network className="w-5 h-5" />
             </div>
@@ -1557,7 +1572,7 @@ export default function App() {
       ) : (
         <>
           {/* Mindmap Header: Row 1 (Verb Decks + View Mode) & Row 2 (Learning Controls) */}
-          <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
+          <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 shrink-0 z-10">
             <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2.5">
               <div
                 ref={deckTabListRef}
@@ -1843,7 +1858,7 @@ export default function App() {
       {/* Unified Bottom Navigation Bar (5 Modules + Settings Gear) */}
       <nav
         aria-label="Primary navigation"
-        className="shrink-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
+        className="shrink-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-slate-200/70 dark:border-slate-800/80 pb-safe"
       >
         {/* Mobile 7-Slot Icon-Only Tab Bar */}
         <div className="md:hidden grid grid-cols-7 items-center h-12">

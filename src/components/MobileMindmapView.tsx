@@ -93,10 +93,10 @@ export const MobileMindmapView: React.FC<MobileMindmapViewProps> = ({
   };
 
   return (
-    <div className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden chunk-scroll bg-slate-50 dark:bg-slate-950 px-4 pt-3.5 pb-safe-nav">
+    <div className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden chunk-scroll bg-transparent px-4 pt-3.5 pb-safe-nav">
       <div key={deck.id} className="max-w-3xl w-full min-w-0 mx-auto space-y-3.5 app-view-enter">
         {/* Verb Core Card + Progress + Axis Filters */}
-        <section className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+        <section className="p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-3">
           <div className="flex items-start justify-between gap-3 min-w-0">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 min-w-0">

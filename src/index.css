@@ -60,14 +60,14 @@
 }
 
 .mindmap-dot-grid {
-  background-color: #f8fafc;
-  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.45) 1.15px, transparent 1.15px);
+  background-color: rgba(248, 250, 252, 0.25);
+  background-image: radial-gradient(circle, rgba(100, 116, 139, 0.38) 1.15px, transparent 1.15px);
   background-size: 24px 24px;
 }
 
 .dark .mindmap-dot-grid {
-  background-color: #0b1120;
-  background-image: radial-gradient(circle, rgba(51, 65, 85, 0.72) 1.15px, transparent 1.15px);
+  background-color: rgba(11, 17, 32, 0.35);
+  background-image: radial-gradient(circle, rgba(148, 163, 184, 0.3) 1.15px, transparent 1.15px);
   background-size: 24px 24px;
 }
 

@@ -143,8 +143,8 @@ export const FourActFlowView: React.FC<FourActFlowViewProps> = ({
 
   if (!activeTrack) {
     return (
-      <main className="flex-1 flex items-center justify-center p-6 bg-slate-50 dark:bg-slate-950">
-        <div className="max-w-sm w-full p-6 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4">
+      <main className="flex-1 flex items-center justify-center p-6 bg-transparent">
+        <div className="max-w-sm w-full p-6 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-dashed border-slate-300 dark:border-slate-700 text-center space-y-4 shadow-xs">
           <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center mx-auto">
             <ListOrdered className="w-5 h-5" />
           </div>
@@ -217,7 +217,7 @@ export const FourActFlowView: React.FC<FourActFlowViewProps> = ({
   return (
     <>
       {/* Sticky 2-Row Track Header (Pattern B — mirrors Mindmap Header) */}
-      <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
+      <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 shrink-0 z-10">
         {/* Row 1: Track Selector Tabs + Desktop Mastery Progress */}
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2.5">
           <div
@@ -273,13 +273,13 @@ export const FourActFlowView: React.FC<FourActFlowViewProps> = ({
 
       {/* Main Split Workspace: Scrollable Track Acts + Responsive Card Practice Drawer */}
       <main className="flex-1 flex min-h-0 overflow-hidden relative">
-        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden chunk-scroll bg-slate-50 dark:bg-slate-950">
+        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden chunk-scroll bg-transparent">
           <div
             key={activeTrack.id}
             className="max-w-5xl w-full min-w-0 mx-auto px-4 sm:px-6 pt-4 sm:py-5 pb-safe-nav md:pb-8 space-y-3.5 app-view-enter"
           >
             {/* Track Summary & Quick Action Jump Bar */}
-            <section className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+            <section className="p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-3">
               <div className="flex items-start justify-between gap-3 min-w-0">
                 <div className="min-w-0 flex-1">
                   <h1 className="text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight truncate">

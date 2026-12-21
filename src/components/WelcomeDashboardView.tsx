@@ -310,10 +310,10 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
   const ringOffset = ringCircumference * (1 - stats.overallPercent / 100);
 
   return (
-    <div className="flex-1 overflow-y-auto overflow-x-hidden chunk-scroll bg-slate-50 dark:bg-slate-950">
+    <div className="flex-1 overflow-y-auto overflow-x-hidden chunk-scroll bg-transparent">
       <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-4 sm:py-6 pb-safe-nav md:pb-8 space-y-4 sm:space-y-5 app-view-enter">
         {/* 1. Welcome Hero + Overall Progress Gauge */}
-        <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+        <section className="p-4 sm:p-5 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs">
           <div className="flex items-center justify-between gap-4 min-w-0">
             <div className="flex items-center gap-3.5 min-w-0">
               <button
@@ -406,7 +406,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateModule('mindmap')}
-            className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0"
+            className="p-3.5 sm:p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0 shadow-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
@@ -439,7 +439,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateModule('flow')}
-            className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0"
+            className="p-3.5 sm:p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0 shadow-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
@@ -472,7 +472,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateModule('builder')}
-            className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0"
+            className="p-3.5 sm:p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0 shadow-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
@@ -502,7 +502,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
           <button
             type="button"
             onClick={() => onNavigateModule('mindmap')}
-            className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0"
+            className="p-3.5 sm:p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700 text-left space-y-2.5 transition-colors cursor-pointer min-w-0 shadow-xs"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
@@ -541,7 +541,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
         {/* 3. Mindmaps Progress + 7-Day Activity */}
         <section className="grid grid-cols-1 lg:grid-cols-5 gap-3.5 items-stretch">
           {/* Mindmap Decks Progress */}
-          <div className="lg:col-span-3 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col gap-3 min-w-0">
+          <div className="lg:col-span-3 p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 flex flex-col gap-3 min-w-0 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Network className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
@@ -613,7 +613,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
           </div>
 
           {/* 7-Day Activity Bar Chart */}
-          <div className="lg:col-span-2 p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col justify-between gap-4 min-w-0">
+          <div className="lg:col-span-2 p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 flex flex-col justify-between gap-4 min-w-0 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Flame className="w-4 h-4 text-orange-500 shrink-0" />
@@ -674,7 +674,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
 
         {/* 4. Tracks Mastery Overview (if any tracks exist) */}
         {stats.trackSummaries.length > 0 && (
-          <section className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <section className="p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 space-y-3 shadow-xs">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
                 <ListOrdered className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
@@ -732,7 +732,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
 
         {/* 5. Recent Sentences (Quick Shadowing Review) */}
         {stats.recentSentences.length > 0 && (
-          <section className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+          <section className="p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 space-y-3 shadow-xs">
             <div className="flex items-center gap-2">
               <BookOpenText className="w-4 h-4 text-violet-600 dark:text-violet-400 shrink-0" />
               <h2 className="text-sm font-bold text-slate-900 dark:text-white">

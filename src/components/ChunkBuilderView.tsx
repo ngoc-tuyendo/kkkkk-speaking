@@ -512,7 +512,7 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
   return (
     <>
       {/* Sticky 2-Row Builder Header (Pattern B — mirrors Mindmap & Track) */}
-      <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
+      <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 shrink-0 z-10">
         {/* Row 1: Source Switcher Only (Mindmaps / Tracks) */}
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center">
           <div
@@ -642,7 +642,7 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
 
       {/* Main Split Workspace: LEGO Builder Stage + Responsive Saved Drawer */}
       <main className="flex-1 flex min-h-0 overflow-hidden relative">
-        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden chunk-scroll bg-slate-50 dark:bg-slate-950">
+        <div className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden chunk-scroll bg-transparent">
           <div
             key={sourceMode}
             className="max-w-7xl w-full min-w-0 mx-auto px-4 sm:px-6 pt-3.5 lg:pt-5 pb-safe-nav md:pb-8 space-y-3.5 app-view-enter"
@@ -685,7 +685,7 @@ export const ChunkBuilderView: React.FC<ChunkBuilderViewProps> = ({
             </div>
 
             {/* Live Assembled LEGO Card */}
-            <section className="p-3 sm:p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2.5">
+            <section className="p-3 sm:p-4 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs space-y-2.5">
                 <div className="flex items-center justify-between gap-2 min-w-0">
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Sparkles className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400 shrink-0" />

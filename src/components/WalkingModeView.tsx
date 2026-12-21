@@ -525,7 +525,7 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
   return (
     <>
       {/* Sticky 2-Row Walk Header (Pattern B — mirrors Mindmap, Track & Builder) */}
-      <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shrink-0 z-10">
+      <header className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800/80 shrink-0 z-10">
         {/* Row 1: Source Switcher Only (Mindmaps / Tracks) + Desktop Progress */}
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-2.5">
           <div
@@ -665,21 +665,21 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
       </header>
 
       {/* Main Distraction-Free Flashcard Stage */}
-      <main className="flex-1 overflow-y-auto chunk-scroll bg-slate-50 dark:bg-slate-950 flex flex-col">
+      <main className="flex-1 overflow-y-auto chunk-scroll bg-transparent flex flex-col">
         <div
           key={sourceKind}
           className="max-w-3xl w-full mx-auto px-4 sm:px-6 pt-4 sm:py-6 pb-safe-nav md:pb-8 flex-1 flex flex-col justify-center gap-4 app-view-enter"
         >
           {!activeCard ? (
-            <div className="py-12 px-6 rounded-2xl bg-white dark:bg-slate-900 border border-dashed border-slate-200 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
+            <div className="py-12 px-6 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-dashed border-slate-200/80 dark:border-slate-800 text-center text-xs text-slate-500 dark:text-slate-400">
               No cards yet.
             </div>
           ) : (
             <>
               {/* Mobile Progress & Live Auto-Play Status */}
               <div className="space-y-2 px-0.5">
-                <div className="flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  <span className="tabular-nums font-semibold">
+                <div className="flex items-center justify-between gap-2 text-xs text-slate-700 dark:text-slate-200">
+                  <span className="tabular-nums font-semibold px-2.5 py-0.5 rounded-full bg-white/75 dark:bg-slate-900/75 backdrop-blur-md border border-slate-200/70 dark:border-slate-800/80">
                     {safeIndex + 1} / {cards.length}
                   </span>
                   {isAutoPlaying && (
@@ -726,7 +726,7 @@ export const WalkingModeView: React.FC<WalkingModeViewProps> = ({
                       setIsFlipped((prev) => !prev);
                     }
                   }}
-                  className="w-full min-w-0 min-h-[260px] sm:min-h-[300px] rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm p-5 sm:p-7 flex flex-col items-center justify-center text-center overflow-hidden touch-pan-y will-change-transform cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+                  className="w-full min-w-0 min-h-[260px] sm:min-h-[300px] rounded-2xl bg-white/85 dark:bg-slate-900/82 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-sm p-5 sm:p-7 flex flex-col items-center justify-center text-center overflow-hidden touch-pan-y will-change-transform cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
                 >
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-3.5 max-w-full break-words">
                     {activeCard.kicker}

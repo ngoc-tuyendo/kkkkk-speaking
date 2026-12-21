@@ -1135,10 +1135,10 @@ export const DataManagerView: React.FC<DataManagerViewProps> = ({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto chunk-scroll bg-slate-50 dark:bg-slate-950">
+    <div className="flex-1 overflow-y-auto chunk-scroll bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:py-6 pb-safe-nav md:pb-8 space-y-4 sm:space-y-5">
         {/* Top Tab Header: Mindmaps / Tracks + Context Actions */}
-        <section className="p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2.5">
+        <section className="p-3 sm:p-3.5 rounded-2xl bg-white/82 dark:bg-slate-900/80 backdrop-blur-md border border-slate-200/80 dark:border-slate-800/80 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
           <div className="grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 w-full sm:w-auto">
             <button
               type="button"
