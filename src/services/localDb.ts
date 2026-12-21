@@ -108,6 +108,8 @@ export interface FullOfflineBackupPayload {
     theme: AppTheme;
     ttsRate: TtsRate;
     ttsVoiceUri?: string;
+    profileName?: string;
+    profileAvatar?: string;
   };
 }
 
@@ -305,6 +307,67 @@ export async function compressImageToOfflineDataUrl(
   });
 }
 
+/**
+ * Center-crops and compresses a user profile photo into a compact square Data URL (256x256)
+ * for crisp Retina rendering and lightweight offline IndexedDB / JSON backup storage.
+ */
+export async function compressAvatarToOfflineDataUrl(
+  input: File,
+  size = 256,
+  quality = 0.86
+): Promise<string> {
+  const rawDataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Cannot read image file.'));
+    };
+    reader.onerror = () => reject(new Error('Cannot read image file.'));
+    reader.readAsDataURL(input);
+  });
+
+  if (!rawDataUrl.startsWith('data:image/') || rawDataUrl.startsWith('data:image/svg')) {
+    throw new Error('Please choose a PNG, JPG, or WebP image.');
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const minSide = Math.min(img.width, img.height);
+        const sx = Math.max(0, Math.floor((img.width - minSide) / 2));
+        const sy = Math.max(0, Math.floor((img.height - minSide) / 2));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(sanitizeImageUrl(rawDataUrl));
+          return;
+        }
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+        let compressed = canvas.toDataURL('image/webp', quality);
+        if (!compressed.startsWith('data:image/webp')) {
+          compressed = canvas.toDataURL('image/jpeg', quality);
+        }
+
+        const safe = sanitizeImageUrl(compressed);
+        if (!safe) {
+          reject(new Error('Image is too large. Please choose a smaller photo.'));
+          return;
+        }
+        resolve(safe);
+      } catch {
+        reject(new Error('Failed to process photo.'));
+      }
+    };
+    img.onerror = () => reject(new Error('Invalid image file.'));
+    img.src = rawDataUrl;
+  });
+}
+
 async function tryInlineLocalUploadUrl(url: string): Promise<string> {
   if (!url || !url.startsWith('/uploads/')) return sanitizeImageUrl(url);
   try {
@@ -349,7 +412,13 @@ async function writeFullSnapshotToStores(snapshot: {
   tracks: PresentationTrack[];
   chunkBank: ChunkBankItem[];
   practiceLogs: PracticeLog[];
-  settings?: { theme?: AppTheme; ttsRate?: TtsRate; ttsVoiceUri?: string };
+  settings?: {
+    theme?: AppTheme;
+    ttsRate?: TtsRate;
+    ttsVoiceUri?: string;
+    profileName?: string;
+    profileAvatar?: string;
+  };
   replaceAll?: boolean;
   migratedFromSqlite?: boolean;
 }): Promise<void> {
@@ -458,6 +527,14 @@ async function writeFullSnapshotToStores(snapshot: {
   settingsStore.put({
     key: 'tts_voice_uri',
     value: typeof snapshot.settings?.ttsVoiceUri === 'string' ? snapshot.settings.ttsVoiceUri : '',
+  });
+  settingsStore.put({
+    key: 'profile_name',
+    value: typeof snapshot.settings?.profileName === 'string' ? snapshot.settings.profileName.trim() : '',
+  });
+  settingsStore.put({
+    key: 'profile_avatar',
+    value: sanitizeImageUrl(snapshot.settings?.profileAvatar ?? ''),
   });
   settingsStore.put({ key: 'initialized', value: '1' });
   if (snapshot.migratedFromSqlite) {
@@ -1346,26 +1423,40 @@ export async function getOfflineUiPreferences(): Promise<{
   theme: AppTheme;
   ttsRate: TtsRate;
   ttsVoiceUri: string;
+  profileName: string;
+  profileAvatar: string;
 }> {
   await ensureLocalDbReady();
-  const [rawTheme, rawRate, rawVoiceUri] = await Promise.all([
+  const [rawTheme, rawRate, rawVoiceUri, rawProfileName, rawProfileAvatar] = await Promise.all([
     getSetting('ui_theme'),
     getSetting('tts_rate'),
     getSetting('tts_voice_uri'),
+    getSetting('profile_name'),
+    getSetting('profile_avatar'),
   ]);
   const theme: AppTheme = rawTheme === 'dark' ? 'dark' : 'light';
   const parsedRate = Number(rawRate);
   const ttsRate: TtsRate =
     parsedRate === 0.75 || parsedRate === 1 || parsedRate === 1.2 ? parsedRate : 1;
   const ttsVoiceUri = typeof rawVoiceUri === 'string' ? rawVoiceUri.trim() : '';
-  return { theme, ttsRate, ttsVoiceUri };
+  const profileName = typeof rawProfileName === 'string' ? rawProfileName.trim() : '';
+  const profileAvatar = sanitizeImageUrl(rawProfileAvatar ?? '');
+  return { theme, ttsRate, ttsVoiceUri, profileName, profileAvatar };
 }
 
 export async function saveOfflineUiPreferences(payload: {
   theme?: AppTheme;
   ttsRate?: TtsRate;
   ttsVoiceUri?: string;
-}): Promise<{ theme: AppTheme; ttsRate: TtsRate; ttsVoiceUri: string }> {
+  profileName?: string;
+  profileAvatar?: string;
+}): Promise<{
+  theme: AppTheme;
+  ttsRate: TtsRate;
+  ttsVoiceUri: string;
+  profileName: string;
+  profileAvatar: string;
+}> {
   await ensureLocalDbReady();
   if (payload.theme === 'light' || payload.theme === 'dark') {
     await setSetting('ui_theme', payload.theme);
@@ -1375,6 +1466,12 @@ export async function saveOfflineUiPreferences(payload: {
   }
   if (typeof payload.ttsVoiceUri === 'string') {
     await setSetting('tts_voice_uri', payload.ttsVoiceUri.trim());
+  }
+  if (typeof payload.profileName === 'string') {
+    await setSetting('profile_name', payload.profileName.trim().slice(0, 60));
+  }
+  if (typeof payload.profileAvatar === 'string') {
+    await setSetting('profile_avatar', payload.profileAvatar ? sanitizeImageUrl(payload.profileAvatar) : '');
   }
   return getOfflineUiPreferences();
 }
@@ -2039,6 +2136,9 @@ export async function importFullOfflineBackup(rawJson: string): Promise<{
     const ttsRate: TtsRate = rateNum === 0.75 || rateNum === 1 || rateNum === 1.2 ? rateNum : 1;
     const ttsVoiceUri =
       typeof settingsObj.ttsVoiceUri === 'string' ? settingsObj.ttsVoiceUri.trim() : '';
+    const profileName =
+      typeof settingsObj.profileName === 'string' ? settingsObj.profileName.trim().slice(0, 60) : '';
+    const profileAvatar = sanitizeImageUrl(settingsObj.profileAvatar ?? '');
 
     const existingLib = await getOfflineLibrary();
     const existingWs = await getOfflinePresentationWorkspace();
@@ -2065,7 +2165,7 @@ export async function importFullOfflineBackup(rawJson: string): Promise<{
       tracks: finalTracks,
       chunkBank: finalBank,
       practiceLogs: validatedLogs,
-      settings: { theme, ttsRate, ttsVoiceUri },
+      settings: { theme, ttsRate, ttsVoiceUri, profileName, profileAvatar },
       replaceAll: true,
     });
 

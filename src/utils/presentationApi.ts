@@ -41,7 +41,18 @@ export async function saveUiPreferencesToDb(payload: {
   theme?: AppTheme;
   ttsRate?: TtsRate;
   ttsVoiceUri?: string;
-}): Promise<{ ok: boolean; settings: { theme: AppTheme; ttsRate: TtsRate; ttsVoiceUri: string } }> {
+  profileName?: string;
+  profileAvatar?: string;
+}): Promise<{
+  ok: boolean;
+  settings: {
+    theme: AppTheme;
+    ttsRate: TtsRate;
+    ttsVoiceUri: string;
+    profileName: string;
+    profileAvatar: string;
+  };
+}> {
   const settings = await saveOfflineUiPreferences(payload);
   return { ok: true, settings };
 }

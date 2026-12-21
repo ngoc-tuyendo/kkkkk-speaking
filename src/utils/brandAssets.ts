@@ -22,7 +22,7 @@ export const IOS_BRAND_ASSET_SPECS: BrandAssetSpec[] = [
     label: 'App Icon',
     dimensions: '1024 × 1024',
     size: 1024,
-    backgroundFill: '#0F172A',
+    backgroundFill: '#FAF5E8',
     description: 'Opaque square · Xcode',
   },
   {
@@ -45,113 +45,122 @@ export const IOS_BRAND_ASSET_SPECS: BrandAssetSpec[] = [
   },
 ];
 
+function buildBigBenBookDefs(prefix: string): string {
+  return `
+    <linearGradient id="${prefix}-cover" x1="140" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDFBF4" />
+      <stop offset="56%" stop-color="#FAF5E8" />
+      <stop offset="100%" stop-color="#F2EBDA" />
+    </linearGradient>
+    <linearGradient id="${prefix}-spine" x1="0" y1="0" x2="144" y2="1024" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#122756" />
+      <stop offset="50%" stop-color="#0B1E4A" />
+      <stop offset="100%" stop-color="#081536" />
+    </linearGradient>
+    <linearGradient id="${prefix}-crease" x1="144" y1="0" x2="168" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#D6CCB6" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#EAE2D0" stop-opacity="0.5" />
+      <stop offset="100%" stop-color="#FAF5E8" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="${prefix}-gold" x1="584" y1="148" x2="584" y2="568" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4A62E" />
+      <stop offset="55%" stop-color="#D4901E" />
+      <stop offset="100%" stop-color="#BE7A12" />
+    </linearGradient>
+    <radialGradient id="${prefix}-goldGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#FAF5E8" stop-opacity="0" />
+    </radialGradient>
+    <clipPath id="${prefix}-ribbonClip">
+      <path d="M 730 0 L 850 0 L 850 112 Q 850 130 832 130 L 748 130 Q 730 130 730 112 Z" />
+    </clipPath>
+    <linearGradient id="${prefix}-ribbonTop" x1="0" y1="0" x2="0" y2="28" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#071330" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#071330" stop-opacity="0" />
+    </linearGradient>`;
+}
+
+function buildBigBenBookLayers(prefix: string): string {
+  return `
+  <rect width="1024" height="1024" fill="#FAF5E8" />
+  <rect width="1024" height="1024" fill="url(#${prefix}-cover)" />
+
+  <rect x="0" y="0" width="144" height="1024" fill="url(#${prefix}-spine)" />
+  <rect x="128" y="0" width="9" height="1024" fill="#23417C" fill-opacity="0.55" />
+  <rect x="144" y="0" width="24" height="1024" fill="url(#${prefix}-crease)" />
+
+  <path d="M 736 6 L 856 6 L 856 118 Q 856 136 838 136 L 754 136 Q 736 136 736 118 Z" fill="#0B1E4A" fill-opacity="0.12" />
+  <g clip-path="url(#${prefix}-ribbonClip)">
+    <rect x="730" y="0" width="120" height="130" fill="#012169" />
+    <line x1="722" y1="-6" x2="858" y2="136" stroke="#FFFFFF" stroke-width="22" />
+    <line x1="858" y1="-6" x2="722" y2="136" stroke="#FFFFFF" stroke-width="22" />
+    <line x1="722" y1="-6" x2="858" y2="136" stroke="#C8102E" stroke-width="9" />
+    <line x1="858" y1="-6" x2="722" y2="136" stroke="#C8102E" stroke-width="9" />
+    <rect x="774" y="0" width="32" height="130" fill="#FFFFFF" />
+    <rect x="730" y="49" width="120" height="32" fill="#FFFFFF" />
+    <rect x="781" y="0" width="18" height="130" fill="#C8102E" />
+    <rect x="730" y="56" width="120" height="18" fill="#C8102E" />
+    <rect x="730" y="0" width="120" height="28" fill="url(#${prefix}-ribbonTop)" />
+  </g>
+
+  <ellipse cx="584" cy="378" rx="156" ry="200" fill="url(#${prefix}-goldGlow)" />
+
+  <polygon points="584,148 589,188 579,188" fill="url(#${prefix}-gold)" />
+  <path d="M 584 176 L 606 234 L 616 234 L 638 288 L 530 288 L 552 234 L 562 234 Z" fill="url(#${prefix}-gold)" />
+
+  <rect x="522" y="286" width="124" height="44" rx="5" fill="url(#${prefix}-gold)" />
+  <rect x="541" y="297" width="16" height="26" rx="8" fill="#FAF5E8" />
+  <rect x="576" y="297" width="16" height="26" rx="8" fill="#FAF5E8" />
+  <rect x="611" y="297" width="16" height="26" rx="8" fill="#FAF5E8" />
+
+  <rect x="500" y="328" width="168" height="18" rx="6" fill="url(#${prefix}-gold)" />
+  <rect x="508" y="344" width="152" height="148" rx="8" fill="url(#${prefix}-gold)" />
+
+  <rect x="522" y="490" width="124" height="72" fill="url(#${prefix}-gold)" />
+  <rect x="504" y="554" width="160" height="15" rx="5" fill="url(#${prefix}-gold)" />
+  <rect x="544" y="504" width="10" height="44" rx="5" fill="#FAF5E8" fill-opacity="0.82" />
+  <rect x="579" y="504" width="10" height="44" rx="5" fill="#FAF5E8" fill-opacity="0.82" />
+  <rect x="614" y="504" width="10" height="44" rx="5" fill="#FAF5E8" fill-opacity="0.82" />
+
+  <circle cx="584" cy="418" r="52" fill="#FAF5E8" />
+  <circle cx="584" cy="418" r="43" stroke="#D4901E" stroke-opacity="0.45" stroke-width="3" />
+  <g stroke="#B87A16" stroke-opacity="0.65" stroke-width="4" stroke-linecap="round">
+    <line x1="584" y1="376" x2="584" y2="383" />
+    <line x1="626" y1="418" x2="619" y2="418" />
+    <line x1="584" y1="460" x2="584" y2="453" />
+    <line x1="542" y1="418" x2="549" y2="418" />
+  </g>
+  <line x1="584" y1="418" x2="561" y2="401" stroke="#0B1E4A" stroke-width="7.5" stroke-linecap="round" />
+  <line x1="584" y1="418" x2="613" y2="391" stroke="#0B1E4A" stroke-width="6.5" stroke-linecap="round" />
+  <circle cx="584" cy="418" r="5.5" fill="#C8102E" />
+
+  <line x1="398" y1="626" x2="770" y2="626" stroke="#CFCBC0" stroke-width="3.5" stroke-linecap="round" />
+
+  <text
+    x="584"
+    y="772"
+    text-anchor="middle"
+    fill="#0B1E4A"
+    font-family="Georgia, 'Times New Roman', Times, serif"
+    font-size="148"
+    font-weight="400"
+    letter-spacing="12"
+  >${BRAND_NAME}</text>
+
+  <circle cx="526" cy="852" r="15" fill="#C8102E" />
+  <circle cx="584" cy="852" r="13" fill="#FFFFFF" stroke="#C8102E" stroke-width="5" />
+  <circle cx="642" cy="852" r="15" fill="#C8102E" />`;
+}
+
 /**
  * Generates the canonical full-bleed 1024x1024 square SVG for the kkkkk App Icon.
  * Zero outer border-radius so Apple iOS applies its native superellipse squircle mask cleanly.
  */
-export function buildAppIconSvg(variant: 'dark' | 'light' = 'dark'): string {
-  const isLight = variant === 'light';
-  const bgStart = isLight ? '#1E293B' : '#0F172A';
-  const bgMid = isLight ? '#273558' : '#1E293B';
-  const bgEnd = isLight ? '#3730A3' : '#312E81';
-
+export function buildAppIconSvg(_variant: 'dark' | 'light' = 'light'): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
-  <defs>
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="${bgStart}" />
-      <stop offset="52%" stop-color="${bgMid}" />
-      <stop offset="100%" stop-color="${bgEnd}" />
-    </linearGradient>
-    <radialGradient id="ambientGlow" cx="50%" cy="48%" r="52%">
-      <stop offset="0%" stop-color="#6366F1" stop-opacity="0.28" />
-      <stop offset="62%" stop-color="#1E293B" stop-opacity="0.06" />
-      <stop offset="100%" stop-color="#0F172A" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="stemGrad" x1="340" y1="246" x2="340" y2="778" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#CBD5E1" />
-    </linearGradient>
-    <linearGradient id="armTopGrad" x1="340" y1="566" x2="674" y2="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E2E8F0" />
-      <stop offset="55%" stop-color="#FDBA74" />
-      <stop offset="100%" stop-color="#38BDF8" />
-    </linearGradient>
-    <linearGradient id="armBottomGrad" x1="460" y1="470" x2="684" y2="742" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FB923C" />
-      <stop offset="100%" stop-color="#C084FC" />
-    </linearGradient>
-    <radialGradient id="glowBlue" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65" />
-      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="glowOrange" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.7" />
-      <stop offset="50%" stop-color="#FB923C" stop-opacity="0.22" />
-      <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="glowPurple" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.65" />
-      <stop offset="50%" stop-color="#C084FC" stop-opacity="0.18" />
-      <stop offset="100%" stop-color="#C084FC" stop-opacity="0" />
-    </radialGradient>
-  </defs>
-
-  <!-- Full-bleed opaque square background (iOS crops squircle natively) -->
-  <rect width="1024" height="1024" fill="${bgStart}" />
-  <rect width="1024" height="1024" fill="url(#bgGrad)" />
-  <rect width="1024" height="1024" fill="url(#ambientGlow)" />
-
-  <!-- Subtle architectural framing ring -->
-  <circle cx="512" cy="512" r="364" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2" />
-
-  <!-- Subtle Mindmap connector arc linking the 3 chunk nodes -->
-  <path
-    d="M 674 300 Q 758 520 684 742"
-    stroke="#FFFFFF"
-    stroke-opacity="0.15"
-    stroke-width="6"
-    stroke-linecap="round"
-    stroke-dasharray="10 18"
-  />
-
-  <!-- Stylized geometric fine-lined 'k' -->
-  <path
-    d="M 340 246 L 340 778"
-    stroke="url(#stemGrad)"
-    stroke-width="44"
-    stroke-linecap="round"
-  />
-  <path
-    d="M 340 566 L 674 300"
-    stroke="url(#armTopGrad)"
-    stroke-width="34"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M 460 470 L 684 742"
-    stroke="url(#armBottomGrad)"
-    stroke-width="34"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-
-  <!-- Node 1: Opener Chunk (Sky Blue #38BDF8) -->
-  <circle cx="674" cy="300" r="102" fill="url(#glowBlue)" />
-  <circle cx="674" cy="300" r="44" fill="#38BDF8" />
-  <circle cx="674" cy="300" r="17" fill="#E0F2FE" />
-
-  <!-- Node 2: Core Chunk (Orange #FB923C) -->
-  <circle cx="460" cy="470" r="112" fill="url(#glowOrange)" />
-  <circle cx="460" cy="470" r="48" fill="#FB923C" />
-  <circle cx="460" cy="470" r="19" fill="#FFEDD5" />
-
-  <!-- Node 3: Closer Chunk (Purple #C084FC) -->
-  <circle cx="684" cy="742" r="102" fill="url(#glowPurple)" />
-  <circle cx="684" cy="742" r="44" fill="#C084FC" />
-  <circle cx="684" cy="742" r="17" fill="#F3E8FF" />
+  <defs>${buildBigBenBookDefs('uk')}
+  </defs>${buildBigBenBookLayers('uk')}
 </svg>`;
 }
 
@@ -164,49 +173,20 @@ export function buildSplashSvg(theme: 'light' | 'dark'): string {
   const bg = isDark ? '#0F172A' : '#F8FAFC';
   const titleColor = isDark ? '#F8FAFC' : '#0F172A';
   const subColor = isDark ? '#94A3B8' : '#64748B';
-  const ringStroke = isDark ? '#FFFFFF' : '#0F172A';
-  const ringOpacity = isDark ? '0.05' : '0.04';
-  const glowColor = isDark ? '#4F46E5' : '#6366F1';
-  const glowOpacity = isDark ? '0.18' : '0.09';
+  const ringStroke = isDark ? '#FFFFFF' : '#0B1E4A';
+  const ringOpacity = isDark ? '0.06' : '0.05';
+  const glowColor = isDark ? '#2563EB' : '#D4901E';
+  const glowOpacity = isDark ? '0.18' : '0.1';
+  const frameStroke = isDark ? '#FFFFFF' : '#0B1E4A';
+  const frameOpacity = isDark ? '0.18' : '0.12';
 
-  // Embedded squircle icon centered at (1366, 1220), size 420x420 -> origin (1156, 1010)
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="2732" height="2732" viewBox="0 0 2732 2732" fill="none">
   <defs>
     <radialGradient id="splashAura" cx="50%" cy="46%" r="36%">
       <stop offset="0%" stop-color="${glowColor}" stop-opacity="${glowOpacity}" />
       <stop offset="100%" stop-color="${bg}" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="tileGrad" x1="0" y1="0" x2="1024" y2="1024" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0F172A" />
-      <stop offset="52%" stop-color="#1E293B" />
-      <stop offset="100%" stop-color="#312E81" />
-    </linearGradient>
-    <linearGradient id="spStem" x1="340" y1="246" x2="340" y2="778" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF" />
-      <stop offset="100%" stop-color="#CBD5E1" />
-    </linearGradient>
-    <linearGradient id="spTop" x1="340" y1="566" x2="674" y2="300" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E2E8F0" />
-      <stop offset="55%" stop-color="#FDBA74" />
-      <stop offset="100%" stop-color="#38BDF8" />
-    </linearGradient>
-    <linearGradient id="spBot" x1="460" y1="470" x2="684" y2="742" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FB923C" />
-      <stop offset="100%" stop-color="#C084FC" />
-    </linearGradient>
-    <radialGradient id="spGlowBlue" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.65" />
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="spGlowOrange" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#FB923C" stop-opacity="0.7" />
-      <stop offset="100%" stop-color="#FB923C" stop-opacity="0" />
-    </radialGradient>
-    <radialGradient id="spGlowPurple" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.65" />
-      <stop offset="100%" stop-color="#C084FC" stop-opacity="0" />
-    </radialGradient>
+    </radialGradient>${buildBigBenBookDefs('sp')}
     <clipPath id="squircleClip">
       <rect width="1024" height="1024" rx="228" />
     </clipPath>
@@ -216,26 +196,11 @@ export function buildSplashSvg(theme: 'light' | 'dark'): string {
   <rect width="2732" height="2732" fill="url(#splashAura)" />
   <circle cx="1366" cy="1220" r="410" stroke="${ringStroke}" stroke-opacity="${ringOpacity}" stroke-width="2" />
 
-  <!-- Centered kkkkk squircle app icon -->
+  <!-- Centered kkkkk Big Ben Notebook squircle app icon -->
   <g transform="translate(1156 1010) scale(0.41015625)">
-    <g clip-path="url(#squircleClip)">
-      <rect width="1024" height="1024" fill="url(#tileGrad)" />
-      <circle cx="512" cy="512" r="364" stroke="#FFFFFF" stroke-opacity="0.06" stroke-width="2" />
-      <path d="M 674 300 Q 758 520 684 742" stroke="#FFFFFF" stroke-opacity="0.15" stroke-width="6" stroke-linecap="round" stroke-dasharray="10 18" />
-      <path d="M 340 246 L 340 778" stroke="url(#spStem)" stroke-width="44" stroke-linecap="round" />
-      <path d="M 340 566 L 674 300" stroke="url(#spTop)" stroke-width="34" stroke-linecap="round" />
-      <path d="M 460 470 L 684 742" stroke="url(#spBot)" stroke-width="34" stroke-linecap="round" />
-      <circle cx="674" cy="300" r="102" fill="url(#spGlowBlue)" />
-      <circle cx="674" cy="300" r="44" fill="#38BDF8" />
-      <circle cx="674" cy="300" r="17" fill="#E0F2FE" />
-      <circle cx="460" cy="470" r="112" fill="url(#spGlowOrange)" />
-      <circle cx="460" cy="470" r="48" fill="#FB923C" />
-      <circle cx="460" cy="470" r="19" fill="#FFEDD5" />
-      <circle cx="684" cy="742" r="102" fill="url(#spGlowPurple)" />
-      <circle cx="684" cy="742" r="44" fill="#C084FC" />
-      <circle cx="684" cy="742" r="17" fill="#F3E8FF" />
+    <g clip-path="url(#squircleClip)">${buildBigBenBookLayers('sp')}
     </g>
-    <rect x="2" y="2" width="1020" height="1020" rx="226" stroke="#FFFFFF" stroke-opacity="0.14" stroke-width="4" />
+    <rect x="2" y="2" width="1020" height="1020" rx="226" stroke="${frameStroke}" stroke-opacity="${frameOpacity}" stroke-width="4" />
   </g>
 
   <!-- Crisp wordmark + tagline -->
@@ -327,7 +292,7 @@ export async function exportIosBrandPngAsset(
 
   const svg =
     kind === 'icon-only'
-      ? buildAppIconSvg('dark')
+      ? buildAppIconSvg('light')
       : kind === 'splash'
         ? buildSplashSvg('light')
         : buildSplashSvg('dark');

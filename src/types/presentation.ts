@@ -90,6 +90,8 @@ export interface PresentationWorkspaceData {
     theme: AppTheme;
     ttsRate: TtsRate;
     ttsVoiceUri?: string;
+    profileName?: string;
+    profileAvatar?: string;
   };
 }
 

@@ -67,7 +67,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute w-80 h-80 rounded-full blur-3xl transition-opacity duration-500 ${
-          isDark ? 'bg-indigo-600/20' : 'bg-indigo-500/12'
+          isDark ? 'bg-blue-600/20' : 'bg-sky-400/20'
         }`}
       />
 

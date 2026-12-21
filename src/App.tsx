@@ -163,6 +163,8 @@ interface ToastState {
 const THEME_STORAGE_KEY = 'kkkkk_ui_theme';
 const TTS_RATE_STORAGE_KEY = 'kkkkk_tts_rate';
 const TTS_VOICE_STORAGE_KEY = 'kkkkk_tts_voice_v1';
+const PROFILE_NAME_STORAGE_KEY = 'kkkkk_profile_name_v1';
+const PROFILE_AVATAR_STORAGE_KEY = 'kkkkk_profile_avatar_v1';
 const SPLASH_SESSION_KEY = 'kkkkk_splash_seen_v1';
 
 function readShouldShowSplash(): boolean {
@@ -199,6 +201,22 @@ function readInitialTtsVoiceUri(): string {
   }
 }
 
+function readInitialProfileName(): string {
+  try {
+    return window.localStorage.getItem(PROFILE_NAME_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function readInitialProfileAvatar(): string {
+  try {
+    return window.localStorage.getItem(PROFILE_AVATAR_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
 const NAV_ITEMS: {
   id: AppModule;
   label: string;
@@ -225,10 +243,12 @@ export default function App() {
   const [chunkBank, setChunkBank] = useState<ChunkBankItem[]>([]);
   const [practiceLogs, setPracticeLogs] = useState<PracticeLog[]>([]);
 
-  // Global Theme, Shared TTS Speed & Voice, Settings Modal & Launch Splash Screen
+  // Global Theme, Shared TTS Speed & Voice, User Profile, Settings Modal & Launch Splash Screen
   const [theme, setTheme] = useState<AppTheme>(() => readInitialTheme());
   const [ttsRate, setTtsRate] = useState<TtsRate>(() => readInitialTtsRate());
   const [ttsVoiceUri, setTtsVoiceUri] = useState<string>(() => readInitialTtsVoiceUri());
+  const [profileName, setProfileName] = useState<string>(() => readInitialProfileName());
+  const [profileAvatar, setProfileAvatar] = useState<string>(() => readInitialProfileAvatar());
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [showSplash, setShowSplash] = useState<boolean>(() => readShouldShowSplash());
   const [splashKey, setSplashKey] = useState(0);
@@ -309,6 +329,31 @@ export default function App() {
     }
   }, [ttsVoiceUri]);
 
+  // Mirror user profile to localStorage for instant first-paint on Home
+  useEffect(() => {
+    try {
+      if (profileName) {
+        window.localStorage.setItem(PROFILE_NAME_STORAGE_KEY, profileName);
+      } else {
+        window.localStorage.removeItem(PROFILE_NAME_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage error
+    }
+  }, [profileName]);
+
+  useEffect(() => {
+    try {
+      if (profileAvatar) {
+        window.localStorage.setItem(PROFILE_AVATAR_STORAGE_KEY, profileAvatar);
+      } else {
+        window.localStorage.removeItem(PROFILE_AVATAR_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage quota errors; IndexedDB holds the source of truth
+    }
+  }, [profileAvatar]);
+
   const applyPresentationWorkspace = useCallback((workspace: PresentationWorkspaceData) => {
     setTracks(workspace.tracks);
     const active = workspace.tracks.find((t) => t.isActive) ?? workspace.tracks[0];
@@ -350,6 +395,8 @@ export default function App() {
         setTheme(workspace.settings.theme);
         setTtsRate(workspace.settings.ttsRate);
         setTtsVoiceUri(workspace.settings.ttsVoiceUri ?? '');
+        setProfileName(workspace.settings.profileName ?? '');
+        setProfileAvatar(workspace.settings.profileAvatar ?? '');
       }
 
       if (boot.migratedFromSqlite) {
@@ -479,6 +526,17 @@ export default function App() {
   const handleChangeTtsVoiceUri = (nextVoiceUri: string) => {
     setTtsVoiceUri(nextVoiceUri);
     void saveUiPreferencesToDb({ ttsVoiceUri: nextVoiceUri }).catch(() => {});
+  };
+
+  const handleChangeProfileName = (nextName: string) => {
+    const clean = nextName.trim().slice(0, 60);
+    setProfileName(clean);
+    void saveUiPreferencesToDb({ profileName: clean }).catch(() => {});
+  };
+
+  const handleChangeProfileAvatar = (nextAvatar: string) => {
+    setProfileAvatar(nextAvatar);
+    void saveUiPreferencesToDb({ profileAvatar: nextAvatar }).catch(() => {});
   };
 
   const handleSwitchModule = (mod: AppModule) => {
@@ -633,6 +691,8 @@ export default function App() {
         setTheme(res.workspace.settings.theme);
         setTtsRate(res.workspace.settings.ttsRate);
         setTtsVoiceUri(res.workspace.settings.ttsVoiceUri ?? '');
+        setProfileName(res.workspace.settings.profileName ?? '');
+        setProfileAvatar(res.workspace.settings.profileAvatar ?? '');
       }
       setToast({
         message: `Restored (${res.decksCount} decks, ${res.tracksCount} tracks, ${res.logsCount} logs).`,
@@ -1357,6 +1417,8 @@ export default function App() {
           tracks={tracks}
           practiceLogs={practiceLogs}
           comboStories={comboStories}
+          profileName={profileName}
+          profileAvatar={profileAvatar}
           onNavigateModule={handleSwitchModule}
           onOpenDeck={(deckId) => void handleSelectDeck(deckId)}
           onOpenTrack={(trackId) => {
@@ -1364,6 +1426,7 @@ export default function App() {
             handleSwitchModule('flow');
           }}
           onOpenImport={() => setShowImportModal(true)}
+          onOpenSettings={() => setShowSettingsModal(true)}
         />
       ) : activeModule === 'flow' ? (
         <Suspense fallback={<ViewLoadingFallback />}>
@@ -1869,6 +1932,8 @@ export default function App() {
             theme={theme}
             ttsRate={ttsRate}
             ttsVoiceUri={ttsVoiceUri}
+            profileName={profileName}
+            profileAvatar={profileAvatar}
             isExportingBackup={isExportingBackup}
             practiceLogs={practiceLogs}
             onChangeTheme={(nextTheme) => {
@@ -1876,6 +1941,8 @@ export default function App() {
             }}
             onChangeTtsRate={handleChangeTtsRate}
             onChangeTtsVoiceUri={handleChangeTtsVoiceUri}
+            onChangeProfileName={handleChangeProfileName}
+            onChangeProfileAvatar={handleChangeProfileAvatar}
             onExportFullBackup={handleExportFullBackup}
             onImportFullBackup={handleImportFullBackup}
             onDeletePracticeLog={(logId) => void handleDeletePracticeLog(logId)}

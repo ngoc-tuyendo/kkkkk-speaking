@@ -8,6 +8,7 @@ import {
   PenLine,
   Sparkles,
   Upload,
+  User,
   Volume2,
 } from 'lucide-react';
 import {
@@ -23,17 +24,19 @@ import type {
 } from '../types/presentation';
 import { BRAND_NAME, BRAND_TAGLINE } from '../utils/brandAssets';
 import { isSpeechSupported, speakEnglish, stopSpeaking } from '../utils/speech';
-import { BrandMark } from './BrandMark';
 
 interface WelcomeDashboardViewProps {
   decks: MindmapDeck[];
   tracks: PresentationTrack[];
   practiceLogs: PracticeLog[];
   comboStories: ComboStory[];
+  profileName: string;
+  profileAvatar: string;
   onNavigateModule: (mod: AppModule) => void;
   onOpenDeck: (deckId: string) => void;
   onOpenTrack: (trackId: string) => void;
   onOpenImport: () => void;
+  onOpenSettings: () => void;
 }
 
 interface RecentSentenceItem {
@@ -68,13 +71,25 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
   tracks,
   practiceLogs,
   comboStories,
+  profileName,
+  profileAvatar,
   onNavigateModule,
   onOpenDeck,
   onOpenTrack,
   onOpenImport,
+  onOpenSettings,
 }) => {
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const speechAvailable = isSpeechSupported();
+
+  const displayName = profileName.trim() || BRAND_NAME;
+  const profileInitials = useMemo(() => {
+    const clean = profileName.trim();
+    if (!clean) return '';
+    const words = clean.split(/\s+/).filter(Boolean);
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return `${words[0][0] ?? ''}${words[words.length - 1][0] ?? ''}`.toUpperCase();
+  }, [profileName]);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -301,7 +316,27 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
         <section className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
           <div className="flex items-center justify-between gap-4 min-w-0">
             <div className="flex items-center gap-3.5 min-w-0">
-              <BrandMark className="w-12 h-12 shadow-xs shrink-0" rounded="squircle" />
+              <button
+                type="button"
+                onClick={onOpenSettings}
+                title="Edit profile"
+                aria-label="Edit profile in Settings"
+                className="w-12 h-12 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 hover:border-slate-300 dark:hover:border-slate-600 shadow-xs flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+              >
+                {profileAvatar ? (
+                  <img
+                    src={profileAvatar}
+                    alt={displayName}
+                    className="w-full h-full object-cover"
+                  />
+                ) : profileInitials ? (
+                  <span className="text-sm font-extrabold tracking-tight text-slate-700 dark:text-slate-200 select-none">
+                    {profileInitials}
+                  </span>
+                ) : (
+                  <User className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+                )}
+              </button>
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
@@ -315,7 +350,7 @@ export const WelcomeDashboardView: React.FC<WelcomeDashboardViewProps> = ({
                   )}
                 </div>
                 <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-tight mt-0.5 truncate">
-                  {BRAND_NAME}
+                  {displayName}
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
                   {BRAND_TAGLINE}

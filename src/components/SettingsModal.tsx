@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Camera,
   Check,
   ChevronLeft,
   ChevronRight,
   Download,
   Eye,
   EyeOff,
+  Loader2,
   Mic,
   Moon,
   NotebookText,
@@ -15,9 +17,11 @@ import {
   Sun,
   Trash2,
   Upload,
+  User,
   Volume2,
   X,
 } from 'lucide-react';
+import { compressAvatarToOfflineDataUrl } from '../services/localDb';
 import {
   checkServerSpeechAiStatus,
   getStoredGeminiApiKey,
@@ -41,11 +45,15 @@ interface SettingsModalProps {
   theme: AppTheme;
   ttsRate: TtsRate;
   ttsVoiceUri: string;
+  profileName: string;
+  profileAvatar: string;
   isExportingBackup: boolean;
   practiceLogs: PracticeLog[];
   onChangeTheme: (theme: AppTheme) => void;
   onChangeTtsRate: (rate: TtsRate) => void;
   onChangeTtsVoiceUri: (voiceUri: string) => void;
+  onChangeProfileName: (name: string) => void;
+  onChangeProfileAvatar: (avatar: string) => void;
   onExportFullBackup: () => Promise<void>;
   onImportFullBackup: (rawJson: string) => Promise<boolean>;
   onDeletePracticeLog: (logId: string) => void;
@@ -66,11 +74,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   theme,
   ttsRate,
   ttsVoiceUri,
+  profileName,
+  profileAvatar,
   isExportingBackup,
   practiceLogs,
   onChangeTheme,
   onChangeTtsRate,
   onChangeTtsVoiceUri,
+  onChangeProfileName,
+  onChangeProfileAvatar,
   onExportFullBackup,
   onImportFullBackup,
   onDeletePracticeLog,
@@ -79,6 +91,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onClose,
 }) => {
   const [view, setView] = useState<'main' | 'logs' | 'voice'>('main');
+  const [profileNameInput, setProfileNameInput] = useState(profileName);
+  const [isProcessingAvatar, setIsProcessingAvatar] = useState(false);
   const [logSearch, setLogSearch] = useState('');
   const [logSourceFilter, setLogSourceFilter] = useState<'all' | 'formula_card' | 'builder'>('all');
   const [speakingLogId, setSpeakingLogId] = useState<string | null>(null);
@@ -130,6 +144,46 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       active = false;
     };
   }, []);
+
+  useEffect(() => {
+    setProfileNameInput(profileName);
+  }, [profileName]);
+
+  const handleSaveProfileName = () => {
+    const clean = profileNameInput.trim().slice(0, 60);
+    setProfileNameInput(clean);
+    onChangeProfileName(clean);
+    onNotify?.(clean ? 'Saved name.' : 'Cleared name.');
+  };
+
+  const handleProfileAvatarSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || isProcessingAvatar) return;
+    setIsProcessingAvatar(true);
+    try {
+      const dataUrl = await compressAvatarToOfflineDataUrl(file);
+      onChangeProfileAvatar(dataUrl);
+      onNotify?.('Updated photo.');
+    } catch (err) {
+      onNotify?.(err instanceof Error ? err.message : 'Failed to load photo.', 'error');
+    } finally {
+      setIsProcessingAvatar(false);
+    }
+  };
+
+  const handleRemoveProfileAvatar = () => {
+    onChangeProfileAvatar('');
+    onNotify?.('Removed photo.');
+  };
+
+  const profileInitials = useMemo(() => {
+    const clean = (profileNameInput || profileName).trim();
+    if (!clean) return '';
+    const words = clean.split(/\s+/).filter(Boolean);
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return `${words[0][0] ?? ''}${words[words.length - 1][0] ?? ''}`.toUpperCase();
+  }, [profileNameInput, profileName]);
 
   const handleSaveGeminiKey = () => {
     const clean = geminiKeyInput.trim();
@@ -378,6 +432,109 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             key="settings-main"
             className="p-5 space-y-5 max-h-[78dvh] overflow-y-auto chunk-scroll app-flip-reveal"
           >
+            {/* 0. Profile (Avatar & Display Name) */}
+            <section className="pb-4 border-b border-slate-100 dark:border-slate-800 space-y-2.5">
+              <span className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                Profile
+              </span>
+
+              <div className="flex items-center gap-3 min-w-0">
+                <label
+                  title="Change photo"
+                  aria-label="Change profile photo"
+                  className="relative group w-12 h-12 rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0 cursor-pointer"
+                >
+                  {profileAvatar ? (
+                    <img
+                      src={profileAvatar}
+                      alt={profileName || 'Profile'}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : profileInitials ? (
+                    <span className="text-sm font-extrabold tracking-tight text-slate-700 dark:text-slate-200 select-none">
+                      {profileInitials}
+                    </span>
+                  ) : (
+                    <User className="w-5 h-5 text-slate-400 dark:text-slate-500" />
+                  )}
+
+                  <span className="absolute inset-0 bg-slate-950/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                    {isProcessingAvatar ? (
+                      <Loader2 className="w-4 h-4 text-white animate-spin" />
+                    ) : (
+                      <Camera className="w-4 h-4 text-white" />
+                    )}
+                  </span>
+
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={isProcessingAvatar}
+                    onChange={(e) => void handleProfileAvatarSelect(e)}
+                    className="hidden"
+                  />
+                </label>
+
+                <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                  <input
+                    type="text"
+                    value={profileNameInput}
+                    maxLength={60}
+                    onChange={(e) => setProfileNameInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && profileNameInput.trim() !== profileName) {
+                        e.preventDefault();
+                        handleSaveProfileName();
+                      }
+                    }}
+                    placeholder="Your name..."
+                    aria-label="Display name"
+                    className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                  />
+
+                  <button
+                    type="button"
+                    disabled={profileNameInput.trim() === profileName}
+                    onClick={handleSaveProfileName}
+                    className="h-9 px-3 rounded-lg bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-500 disabled:opacity-40 text-white text-xs font-semibold transition-colors shrink-0 cursor-pointer disabled:cursor-not-allowed"
+                  >
+                    Save
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <label className="h-8 md:h-7 inline-flex items-center gap-1.5 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer">
+                  {isProcessingAvatar ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                  )}
+                  <span>{profileAvatar ? 'Change Photo' : 'Photo'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    disabled={isProcessingAvatar}
+                    onChange={(e) => void handleProfileAvatarSelect(e)}
+                    className="hidden"
+                  />
+                </label>
+
+                {profileAvatar && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveProfileAvatar}
+                    title="Remove photo"
+                    aria-label="Remove photo"
+                    className="h-8 md:h-7 inline-flex items-center gap-1 px-2.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/60 hover:text-rose-600 dark:hover:text-rose-400 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+            </section>
+
             {/* 1. Theme (Light / Dark) */}
             <section className="space-y-2">
               <span className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
