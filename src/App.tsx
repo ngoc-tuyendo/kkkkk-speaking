@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   Footprints,
+  Home,
   LayoutGrid,
   ListOrdered,
   Loader2,
@@ -21,6 +22,7 @@ import {
 import { MindmapCanvas } from './components/MindmapCanvas';
 import { MobileMindmapView } from './components/MobileMindmapView';
 import { SplashScreen } from './components/SplashScreen';
+import { WelcomeDashboardView } from './components/WelcomeDashboardView';
 import { copyTextToClipboard } from './services/fileTransfer';
 import { BRAND_NAME } from './utils/brandAssets';
 
@@ -202,6 +204,7 @@ const NAV_ITEMS: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
+  { id: 'home', label: 'Home', icon: Home },
   { id: 'mindmap', label: 'Mindmap', icon: Network },
   { id: 'flow', label: 'Track', icon: ListOrdered },
   { id: 'builder', label: 'Builder', icon: Blocks },
@@ -250,7 +253,7 @@ export default function App() {
   const [isExportingBackup, setIsExportingBackup] = useState(false);
 
   // Unified Navigation & Mobile View Modes
-  const [activeModule, setActiveModule] = useState<AppModule>('mindmap');
+  const [activeModule, setActiveModule] = useState<AppModule>('home');
   const [dataFocusRequest, setDataFocusRequest] = useState<{
     tab: 'presentation' | 'mindmaps';
     section?: string;
@@ -1348,6 +1351,20 @@ export default function App() {
             onNotify={notify}
           />
         </Suspense>
+      ) : activeModule === 'home' ? (
+        <WelcomeDashboardView
+          decks={decks}
+          tracks={tracks}
+          practiceLogs={practiceLogs}
+          comboStories={comboStories}
+          onNavigateModule={handleSwitchModule}
+          onOpenDeck={(deckId) => void handleSelectDeck(deckId)}
+          onOpenTrack={(trackId) => {
+            void handleSelectTrack(trackId);
+            handleSwitchModule('flow');
+          }}
+          onOpenImport={() => setShowImportModal(true)}
+        />
       ) : activeModule === 'flow' ? (
         <Suspense fallback={<ViewLoadingFallback />}>
           <FourActFlowView
@@ -1765,8 +1782,8 @@ export default function App() {
         aria-label="Primary navigation"
         className="shrink-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe"
       >
-        {/* Mobile 6-Slot Icon-Only Tab Bar */}
-        <div className="md:hidden grid grid-cols-6 items-center h-12">
+        {/* Mobile 7-Slot Icon-Only Tab Bar */}
+        <div className="md:hidden grid grid-cols-7 items-center h-12">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = !showSplashOverview && activeModule === item.id;

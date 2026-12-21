@@ -5,7 +5,7 @@ export type ChunkDomain = 'academic';
 export type PracticeLogSource = 'formula_card' | 'builder' | 'mindmap_leaf';
 export type AppTheme = 'light' | 'dark';
 export type TtsRate = 0.75 | 1 | 1.2;
-export type AppModule = 'mindmap' | 'flow' | 'builder' | 'walking' | 'data';
+export type AppModule = 'home' | 'mindmap' | 'flow' | 'builder' | 'walking' | 'data';
 
 export type MnemonicPresetKey =
   | 'spotlight'

@@ -1551,13 +1551,10 @@ export const MindmapCanvas: React.FC<MindmapCanvasProps> = ({
                   : deck.word.length > 5
                     ? 'text-[30px]'
                     : 'text-[36px]'
-              } leading-none font-extrabold tracking-tight text-slate-900 dark:text-white mt-1 max-w-full truncate`}
+              } leading-none font-extrabold tracking-tight text-slate-900 dark:text-white mt-1.5 max-w-full truncate`}
             >
               {deck.word}
             </h1>
-            <p className="relative text-[11px] leading-snug text-slate-500 dark:text-slate-400 mt-2 line-clamp-2 max-w-full break-words">
-              {deck.subtitle}
-            </p>
           </button>
         </div>
 
