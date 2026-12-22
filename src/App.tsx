@@ -1855,13 +1855,13 @@ export default function App() {
       )}
           </div>
 
-      {/* Unified Bottom Navigation Bar (5 Modules + Settings Gear) */}
+      {/* Unified Bottom Navigation Bar (6 Modules + Settings Gear) */}
       <nav
         aria-label="Primary navigation"
         className="shrink-0 z-30 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-slate-200/70 dark:border-slate-800/80 pb-safe"
       >
         {/* Mobile 7-Slot Icon-Only Tab Bar */}
-        <div className="md:hidden grid grid-cols-7 items-center h-12">
+        <div className="md:hidden grid grid-cols-7 items-center h-[58px] px-1.5">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const isActive = !showSplashOverview && activeModule === item.id;
@@ -1879,7 +1879,7 @@ export default function App() {
                     : 'text-slate-500 dark:text-slate-400'
                 }`}
               >
-                <Icon className={`w-5 h-5 transition-transform duration-200 ${isActive ? 'stroke-[2.4] scale-105' : 'stroke-[1.9]'}`} />
+                <Icon className={`w-[22px] h-[22px] transition-transform duration-200 ${isActive ? 'stroke-[2.4] scale-105' : 'stroke-[1.9]'}`} />
               </button>
             );
           })}
@@ -1895,12 +1895,12 @@ export default function App() {
                 : 'text-slate-500 dark:text-slate-400'
             }`}
           >
-            <Settings className={`w-5 h-5 transition-transform duration-200 ${showSettingsModal ? 'stroke-[2.4] rotate-45' : 'stroke-[1.9]'}`} />
+            <Settings className={`w-[22px] h-[22px] transition-transform duration-200 ${showSettingsModal ? 'stroke-[2.4] rotate-45' : 'stroke-[1.9]'}`} />
           </button>
         </div>
 
-        {/* Desktop Compact Bottom Dock */}
-        <div className="hidden md:flex items-center justify-between max-w-7xl w-full mx-auto px-4 sm:px-6 h-14 gap-4">
+        {/* Desktop Bottom Dock */}
+        <div className="hidden md:flex items-center justify-between max-w-7xl w-full mx-auto px-4 sm:px-6 h-[62px] gap-4">
           <div className="flex items-center gap-1.5 overflow-x-auto chunk-scroll min-w-0">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -1910,13 +1910,13 @@ export default function App() {
                   key={item.id}
                   type="button"
                   onClick={() => handleSwitchModule(item.id)}
-                  className={`h-9 inline-flex items-center gap-2 px-3.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`h-10 inline-flex items-center gap-2 px-3.5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isActive
                       ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-2xs'
                       : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
                   }`}
                 >
-                  <Icon className="w-4 h-4 shrink-0" />
+                  <Icon className="w-[18px] h-[18px] shrink-0" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -1928,13 +1928,13 @@ export default function App() {
             onClick={() => setShowSettingsModal(true)}
             title="Settings"
             aria-label="Settings"
-            className={`h-9 inline-flex items-center gap-2 px-3.5 rounded-xl border text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`h-10 inline-flex items-center gap-2 px-3.5 rounded-xl border text-sm font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               showSettingsModal
                 ? 'border-slate-900 dark:border-slate-100 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
                 : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700'
             }`}
           >
-            <Settings className="w-4 h-4 shrink-0" />
+            <Settings className="w-[18px] h-[18px] shrink-0" />
             <span>Settings</span>
           </button>
         </div>
@@ -1994,7 +1994,7 @@ export default function App() {
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-20 left-1/2 -translate-x-1/2 z-50 max-w-[92vw] flex items-center gap-3 px-4 py-2.5 rounded-xl text-white text-xs font-medium shadow-lg app-toast-enter ${
+          className={`fixed bottom-[calc(env(safe-area-inset-bottom,0px)+4.75rem)] left-1/2 -translate-x-1/2 z-50 max-w-[92vw] flex items-center gap-3 px-4 py-2.5 rounded-xl text-white text-xs font-medium shadow-lg app-toast-enter ${
             toast.tone === 'error'
               ? 'bg-rose-700'
               : 'bg-slate-900 dark:bg-slate-800 border border-slate-700/60'

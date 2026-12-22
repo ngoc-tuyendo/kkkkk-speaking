@@ -4,6 +4,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Database,
   Download,
   Eye,
   EyeOff,
@@ -21,7 +22,10 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { compressAvatarToOfflineDataUrl } from '../services/localDb';
+import {
+  compressAvatarToOfflineDataUrl,
+  getStorageEngineInfo,
+} from '../services/localDb';
 import {
   checkServerSpeechAiStatus,
   getStoredGeminiApiKey,
@@ -111,6 +115,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [serverAiConfigured, setServerAiConfigured] = useState<boolean>(false);
 
   const speechAvailable = isSpeechSupported();
+  const storageInfo = useMemo(() => getStorageEngineInfo(), []);
 
   const [pendingRestore, setPendingRestore] = useState<{
     filename: string;
@@ -711,9 +716,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
             {/* 4. Full Backup & Full Restore */}
             <section className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
-              <span className="block text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Backup &amp; Restore
-              </span>
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  <Database className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                  <span>Backup &amp; Restore</span>
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-md text-[10.5px] font-semibold ${
+                    storageInfo.engine === 'ios-sqlite' || storageInfo.engine === 'native-sqlite'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  {storageInfo.engine === 'ios-sqlite'
+                    ? `iOS SQLite · v${storageInfo.schemaVersion}`
+                    : storageInfo.engine === 'native-sqlite'
+                      ? `SQLite · v${storageInfo.schemaVersion}`
+                      : 'Web IndexedDB'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                {storageInfo.icloudBackupEligible
+                  ? `Stored natively in ${storageInfo.location}/${storageInfo.dbName} (iCloud Device Backup enabled).`
+                  : 'Browser test mode (IndexedDB). When built to iPhone via Xcode, data automatically uses persistent iOS Native SQLite.'}
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

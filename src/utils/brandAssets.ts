@@ -72,7 +72,7 @@ function buildBigBenBookDefs(prefix: string): string {
       <stop offset="100%" stop-color="#FAF5E8" stop-opacity="0" />
     </radialGradient>
     <clipPath id="${prefix}-ribbonClip">
-      <path d="M 730 0 L 850 0 L 850 112 Q 850 130 832 130 L 748 130 Q 730 130 730 112 Z" />
+      <path d="M 726 0 L 850 0 L 850 192 L 788 148 L 726 192 Z" />
     </clipPath>
     <linearGradient id="${prefix}-ribbonTop" x1="0" y1="0" x2="0" y2="28" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#071330" stop-opacity="0.28" />
@@ -87,20 +87,22 @@ function buildBigBenBookLayers(prefix: string): string {
 
   <rect x="0" y="0" width="144" height="1024" fill="url(#${prefix}-spine)" />
   <rect x="128" y="0" width="9" height="1024" fill="#23417C" fill-opacity="0.55" />
+  <rect x="0" y="176" width="144" height="8" fill="#D99B26" fill-opacity="0.7" />
+  <rect x="0" y="840" width="144" height="8" fill="#D99B26" fill-opacity="0.7" />
   <rect x="144" y="0" width="24" height="1024" fill="url(#${prefix}-crease)" />
 
-  <path d="M 736 6 L 856 6 L 856 118 Q 856 136 838 136 L 754 136 Q 736 136 736 118 Z" fill="#0B1E4A" fill-opacity="0.12" />
+  <path d="M 732 0 L 856 0 L 856 198 L 794 154 L 732 198 Z" fill="#0B1E4A" fill-opacity="0.14" />
   <g clip-path="url(#${prefix}-ribbonClip)">
-    <rect x="730" y="0" width="120" height="130" fill="#012169" />
-    <line x1="722" y1="-6" x2="858" y2="136" stroke="#FFFFFF" stroke-width="22" />
-    <line x1="858" y1="-6" x2="722" y2="136" stroke="#FFFFFF" stroke-width="22" />
-    <line x1="722" y1="-6" x2="858" y2="136" stroke="#C8102E" stroke-width="9" />
-    <line x1="858" y1="-6" x2="722" y2="136" stroke="#C8102E" stroke-width="9" />
-    <rect x="774" y="0" width="32" height="130" fill="#FFFFFF" />
-    <rect x="730" y="49" width="120" height="32" fill="#FFFFFF" />
-    <rect x="781" y="0" width="18" height="130" fill="#C8102E" />
-    <rect x="730" y="56" width="120" height="18" fill="#C8102E" />
-    <rect x="730" y="0" width="120" height="28" fill="url(#${prefix}-ribbonTop)" />
+    <rect x="726" y="0" width="124" height="196" fill="#012169" />
+    <line x1="714" y1="-14" x2="862" y2="166" stroke="#FFFFFF" stroke-width="22" />
+    <line x1="862" y1="-14" x2="714" y2="166" stroke="#FFFFFF" stroke-width="22" />
+    <line x1="714" y1="-14" x2="862" y2="166" stroke="#C8102E" stroke-width="9" />
+    <line x1="862" y1="-14" x2="714" y2="166" stroke="#C8102E" stroke-width="9" />
+    <rect x="772" y="0" width="32" height="196" fill="#FFFFFF" />
+    <rect x="726" y="60" width="124" height="32" fill="#FFFFFF" />
+    <rect x="779" y="0" width="18" height="196" fill="#C8102E" />
+    <rect x="726" y="67" width="124" height="18" fill="#C8102E" />
+    <rect x="726" y="0" width="124" height="28" fill="url(#${prefix}-ribbonTop)" />
   </g>
 
   <ellipse cx="584" cy="378" rx="156" ry="200" fill="url(#${prefix}-goldGlow)" />
@@ -147,8 +149,8 @@ function buildBigBenBookLayers(prefix: string): string {
     letter-spacing="12"
   >kkkkk</text>
 
-  <circle cx="526" cy="852" r="15" fill="#C8102E" />
-  <circle cx="584" cy="852" r="13" fill="#FFFFFF" stroke="#C8102E" stroke-width="5" />
+  <circle cx="526" cy="852" r="15" fill="#012169" />
+  <circle cx="584" cy="852" r="13.5" fill="#FFFFFF" stroke="#012169" stroke-opacity="0.32" stroke-width="3.5" />
   <circle cx="642" cy="852" r="15" fill="#C8102E" />`;
 }
 

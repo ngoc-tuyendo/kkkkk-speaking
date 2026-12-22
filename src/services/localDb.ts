@@ -38,21 +38,17 @@ import {
   sanitizeSlug,
 } from '../utils/presentationParser';
 import { parseAndValidateImportJson } from '../utils/storage';
+import {
+  STORES,
+  getStorageEngine,
+  getStorageEngineInfo,
+  isNativeSqlitePlatform,
+  type BatchOp,
+  type StorageEngineInfo,
+  type StoreName,
+} from './storageEngine';
 
-const DB_NAME = 'kkkkk_offline_studio_v1';
-const DB_VERSION = 1;
-
-const STORES = {
-  MINDMAPS: 'verb_mindmaps',
-  GLOBAL_FRAMES: 'global_frames',
-  COMBO_STORIES: 'combo_stories',
-  TRACKS: 'tracks',
-  ACTS: 'acts',
-  FORMULA_CARDS: 'formula_cards',
-  CHUNK_BANK: 'chunk_bank',
-  PRACTICE_LOGS: 'practice_logs',
-  APP_SETTINGS: 'app_settings',
-} as const;
+export { getStorageEngineInfo, type StorageEngineInfo };
 
 interface StoredMindmapDeck extends MindmapDeck {
   sortOrder?: number;
@@ -113,110 +109,30 @@ export interface FullOfflineBackupPayload {
   };
 }
 
-let dbPromise: Promise<IDBDatabase> | null = null;
 let bootstrapPromise: Promise<{ migratedFromSqlite: boolean }> | null = null;
 
 function createUniqueId(prefix: string): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
-function openDatabase(): Promise<IDBDatabase> {
-  if (dbPromise) return dbPromise;
-
-  dbPromise = new Promise((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      reject(new Error('Trình duyệt hoặc WebView không hỗ trợ IndexedDB.'));
-      return;
-    }
-
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORES.MINDMAPS)) {
-        db.createObjectStore(STORES.MINDMAPS, { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains(STORES.GLOBAL_FRAMES)) {
-        db.createObjectStore(STORES.GLOBAL_FRAMES, { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains(STORES.COMBO_STORIES)) {
-        db.createObjectStore(STORES.COMBO_STORIES, { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains(STORES.TRACKS)) {
-        db.createObjectStore(STORES.TRACKS, { keyPath: 'id' });
-      }
-      if (!db.objectStoreNames.contains(STORES.ACTS)) {
-        const actStore = db.createObjectStore(STORES.ACTS, { keyPath: 'id' });
-        actStore.createIndex('by_track', 'trackId', { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORES.FORMULA_CARDS)) {
-        const cardStore = db.createObjectStore(STORES.FORMULA_CARDS, { keyPath: 'id' });
-        cardStore.createIndex('by_act', 'actId', { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORES.CHUNK_BANK)) {
-        const bankStore = db.createObjectStore(STORES.CHUNK_BANK, { keyPath: 'id' });
-        bankStore.createIndex('by_slot', 'slotType', { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORES.PRACTICE_LOGS)) {
-        const logStore = db.createObjectStore(STORES.PRACTICE_LOGS, { keyPath: 'id' });
-        logStore.createIndex('by_card', 'cardId', { unique: false });
-      }
-      if (!db.objectStoreNames.contains(STORES.APP_SETTINGS)) {
-        db.createObjectStore(STORES.APP_SETTINGS, { keyPath: 'key' });
-      }
-    };
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => {
-      dbPromise = null;
-      reject(request.error ?? new Error('Không thể mở cơ sở dữ liệu cục bộ IndexedDB.'));
-    };
-  });
-
-  return dbPromise;
+async function getAllFromStore<T>(storeName: StoreName): Promise<T[]> {
+  return getStorageEngine().getAll<T>(storeName);
 }
 
-function reqToPromise<T>(request: IDBRequest<T>): Promise<T> {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error ?? new Error('Lỗi thao tác IndexedDB.'));
-  });
+async function getByKey<T>(storeName: StoreName, key: string): Promise<T | undefined> {
+  return getStorageEngine().getByKey<T>(storeName, key);
 }
 
-function txDone(tx: IDBTransaction): Promise<void> {
-  return new Promise((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error('Giao dịch IndexedDB thất bại.'));
-    tx.onabort = () => reject(tx.error ?? new Error('Giao dịch IndexedDB bị hủy.'));
-  });
+async function putRecord<T>(storeName: StoreName, value: T): Promise<void> {
+  return getStorageEngine().put<T>(storeName, value);
 }
 
-async function getAllFromStore<T>(storeName: string): Promise<T[]> {
-  const db = await openDatabase();
-  const tx = db.transaction(storeName, 'readonly');
-  const res = await reqToPromise(tx.objectStore(storeName).getAll());
-  return (res as T[]) ?? [];
+async function deleteByKey(storeName: StoreName, key: string): Promise<void> {
+  return getStorageEngine().delete(storeName, key);
 }
 
-async function getByKey<T>(storeName: string, key: IDBValidKey): Promise<T | undefined> {
-  const db = await openDatabase();
-  const tx = db.transaction(storeName, 'readonly');
-  const res = await reqToPromise(tx.objectStore(storeName).get(key));
-  return res as T | undefined;
-}
-
-async function putRecord<T>(storeName: string, value: T): Promise<void> {
-  const db = await openDatabase();
-  const tx = db.transaction(storeName, 'readwrite');
-  tx.objectStore(storeName).put(value);
-  await txDone(tx);
-}
-
-async function deleteByKey(storeName: string, key: IDBValidKey): Promise<void> {
-  const db = await openDatabase();
-  const tx = db.transaction(storeName, 'readwrite');
-  tx.objectStore(storeName).delete(key);
-  await txDone(tx);
+async function runStorageBatch(ops: BatchOp[]): Promise<void> {
+  return getStorageEngine().runBatch(ops);
 }
 
 async function getSetting(key: string): Promise<string | null> {
@@ -422,131 +338,159 @@ async function writeFullSnapshotToStores(snapshot: {
   replaceAll?: boolean;
   migratedFromSqlite?: boolean;
 }): Promise<void> {
-  const db = await openDatabase();
-  const allStoreNames = [
-    STORES.MINDMAPS,
-    STORES.GLOBAL_FRAMES,
-    STORES.COMBO_STORIES,
-    STORES.TRACKS,
-    STORES.ACTS,
-    STORES.FORMULA_CARDS,
-    STORES.CHUNK_BANK,
-    STORES.PRACTICE_LOGS,
-    STORES.APP_SETTINGS,
-  ];
-  const tx = db.transaction(allStoreNames, 'readwrite');
+  const ops: BatchOp[] = [];
 
   if (snapshot.replaceAll) {
-    tx.objectStore(STORES.MINDMAPS).clear();
-    tx.objectStore(STORES.GLOBAL_FRAMES).clear();
-    tx.objectStore(STORES.COMBO_STORIES).clear();
-    tx.objectStore(STORES.TRACKS).clear();
-    tx.objectStore(STORES.ACTS).clear();
-    tx.objectStore(STORES.FORMULA_CARDS).clear();
-    tx.objectStore(STORES.CHUNK_BANK).clear();
-    tx.objectStore(STORES.PRACTICE_LOGS).clear();
+    ops.push(
+      { type: 'clear', store: STORES.MINDMAPS },
+      { type: 'clear', store: STORES.GLOBAL_FRAMES },
+      { type: 'clear', store: STORES.COMBO_STORIES },
+      { type: 'clear', store: STORES.TRACKS },
+      { type: 'clear', store: STORES.ACTS },
+      { type: 'clear', store: STORES.FORMULA_CARDS },
+      { type: 'clear', store: STORES.CHUNK_BANK },
+      { type: 'clear', store: STORES.PRACTICE_LOGS }
+    );
   }
 
-  const mindmapStore = tx.objectStore(STORES.MINDMAPS);
   snapshot.decks.forEach((deck, index) => {
-    mindmapStore.put({ ...cloneDeck(deck), sortOrder: index } satisfies StoredMindmapDeck);
+    ops.push({
+      type: 'put',
+      store: STORES.MINDMAPS,
+      value: { ...cloneDeck(deck), sortOrder: index } satisfies StoredMindmapDeck,
+    });
   });
 
-  const frameStore = tx.objectStore(STORES.GLOBAL_FRAMES);
   snapshot.globalFrames.forEach((frame) => {
-    frameStore.put(frame);
+    ops.push({ type: 'put', store: STORES.GLOBAL_FRAMES, value: frame });
   });
 
-  const comboStore = tx.objectStore(STORES.COMBO_STORIES);
   snapshot.comboStories.forEach((story) => {
-    comboStore.put(story);
+    ops.push({ type: 'put', store: STORES.COMBO_STORIES, value: story });
   });
-
-  const trackStore = tx.objectStore(STORES.TRACKS);
-  const actStore = tx.objectStore(STORES.ACTS);
-  const cardStore = tx.objectStore(STORES.FORMULA_CARDS);
 
   snapshot.tracks.forEach((track, tIdx) => {
-    trackStore.put({
-      id: track.id,
-      name: track.name,
-      description: track.description,
-      isActive: Boolean(track.isActive),
-      createdAt: track.createdAt || new Date().toISOString(),
-      sortOrder: tIdx,
-    } satisfies StoredTrackRecord);
+    ops.push({
+      type: 'put',
+      store: STORES.TRACKS,
+      value: {
+        id: track.id,
+        name: track.name,
+        description: track.description,
+        isActive: Boolean(track.isActive),
+        createdAt: track.createdAt || new Date().toISOString(),
+        sortOrder: tIdx,
+      } satisfies StoredTrackRecord,
+    });
 
     track.acts.forEach((act, aIdx) => {
-      actStore.put({
-        id: act.id,
-        trackId: track.id,
-        actNumber: act.actNumber || aIdx + 1,
-        title: act.title,
-        icon: act.icon || '🎯',
-        illustrationSvg: sanitizeImageUrl(act.illustrationSvg) || 'preset:spotlight',
-        colorTheme: normalizeActTheme(act.colorTheme, aIdx),
-      } satisfies StoredActRecord);
+      ops.push({
+        type: 'put',
+        store: STORES.ACTS,
+        value: {
+          id: act.id,
+          trackId: track.id,
+          actNumber: act.actNumber || aIdx + 1,
+          title: act.title,
+          icon: act.icon || '🎯',
+          illustrationSvg: sanitizeImageUrl(act.illustrationSvg) || 'preset:spotlight',
+          colorTheme: normalizeActTheme(act.colorTheme, aIdx),
+        } satisfies StoredActRecord,
+      });
 
       act.cards.forEach((card, cIdx) => {
-        cardStore.put({
-          ...card,
-          actId: act.id,
-          imageUrl: sanitizeImageUrl(card.imageUrl),
-          masteryLevel: normalizeMastery(card.masteryLevel),
-          reviewCount: Number(card.reviewCount || 0),
-          sortOrder: cIdx,
-        } satisfies StoredFormulaCardRecord);
+        ops.push({
+          type: 'put',
+          store: STORES.FORMULA_CARDS,
+          value: {
+            ...card,
+            actId: act.id,
+            imageUrl: sanitizeImageUrl(card.imageUrl),
+            masteryLevel: normalizeMastery(card.masteryLevel),
+            reviewCount: Number(card.reviewCount || 0),
+            sortOrder: cIdx,
+          } satisfies StoredFormulaCardRecord,
+        });
       });
     });
   });
 
-  const bankStore = tx.objectStore(STORES.CHUNK_BANK);
   snapshot.chunkBank.forEach((item) => {
-    bankStore.put(item);
+    ops.push({ type: 'put', store: STORES.CHUNK_BANK, value: item });
   });
 
-  const logStore = tx.objectStore(STORES.PRACTICE_LOGS);
   snapshot.practiceLogs.forEach((log) => {
-    logStore.put(log);
+    ops.push({ type: 'put', store: STORES.PRACTICE_LOGS, value: log });
   });
 
-  const settingsStore = tx.objectStore(STORES.APP_SETTINGS);
-  settingsStore.put({
-    key: 'active_deck_id',
-    value: snapshot.activeDeckId || snapshot.decks[0]?.id || '',
-  });
-  settingsStore.put({
-    key: 'ui_theme',
-    value: snapshot.settings?.theme === 'dark' ? 'dark' : 'light',
-  });
+  ops.push(
+    {
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'active_deck_id',
+        value: snapshot.activeDeckId || snapshot.decks[0]?.id || '',
+      },
+    },
+    {
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'ui_theme',
+        value: snapshot.settings?.theme === 'dark' ? 'dark' : 'light',
+      },
+    }
+  );
   const rate = snapshot.settings?.ttsRate;
-  settingsStore.put({
-    key: 'tts_rate',
-    value: String(rate === 0.75 || rate === 1 || rate === 1.2 ? rate : 1),
-  });
-  settingsStore.put({
-    key: 'tts_voice_uri',
-    value: typeof snapshot.settings?.ttsVoiceUri === 'string' ? snapshot.settings.ttsVoiceUri : '',
-  });
-  settingsStore.put({
-    key: 'profile_name',
-    value: typeof snapshot.settings?.profileName === 'string' ? snapshot.settings.profileName.trim() : '',
-  });
-  settingsStore.put({
-    key: 'profile_avatar',
-    value: sanitizeImageUrl(snapshot.settings?.profileAvatar ?? ''),
-  });
-  settingsStore.put({ key: 'initialized', value: '1' });
+  ops.push(
+    {
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'tts_rate',
+        value: String(rate === 0.75 || rate === 1 || rate === 1.2 ? rate : 1),
+      },
+    },
+    {
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'tts_voice_uri',
+        value: typeof snapshot.settings?.ttsVoiceUri === 'string' ? snapshot.settings.ttsVoiceUri : '',
+      },
+    },
+    {
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'profile_name',
+        value: typeof snapshot.settings?.profileName === 'string' ? snapshot.settings.profileName.trim() : '',
+      },
+    },
+    {
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'profile_avatar',
+        value: sanitizeImageUrl(snapshot.settings?.profileAvatar ?? ''),
+      },
+    },
+    { type: 'put', store: STORES.APP_SETTINGS, value: { key: 'initialized', value: '1' } }
+  );
   if (snapshot.migratedFromSqlite) {
-    settingsStore.put({ key: 'sqlite_migrated', value: '1' });
+    ops.push({
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: { key: 'sqlite_migrated', value: '1' },
+    });
   }
 
-  await txDone(tx);
+  await runStorageBatch(ops);
 }
 
 /**
- * Ensures IndexedDB is ready, automatically migrating existing local Express SQLite
- * data once if available (on Web Preview), or seeding full default datasets offline.
+ * Ensures local storage (iOS Native SQLite on device, IndexedDB on Web) is ready,
+ * automatically migrating legacy data once if available or seeding defaults offline.
  */
 async function pruneLegacyEverydayData(): Promise<void> {
   const cleaned = await getSetting('cleanup_everyday_v1');
@@ -563,17 +507,13 @@ async function pruneLegacyEverydayData(): Promise<void> {
   const cardsWithLegacyField = rawCards.filter((c) => 'exampleEveryday' in c);
 
   if (everydayBankIds.length > 0 || cardsWithLegacyField.length > 0) {
-    const db = await openDatabase();
-    const tx = db.transaction([STORES.CHUNK_BANK, STORES.FORMULA_CARDS], 'readwrite');
-    const bankStore = tx.objectStore(STORES.CHUNK_BANK);
-    const cardStore = tx.objectStore(STORES.FORMULA_CARDS);
-
-    everydayBankIds.forEach((id) => bankStore.delete(id));
+    const ops: BatchOp[] = [];
+    everydayBankIds.forEach((id) => ops.push({ type: 'delete', store: STORES.CHUNK_BANK, key: id }));
     cardsWithLegacyField.forEach((card) => {
       const { exampleEveryday: _removed, ...rest } = card;
-      cardStore.put(rest);
+      ops.push({ type: 'put', store: STORES.FORMULA_CARDS, value: rest });
     });
-    await txDone(tx);
+    await runStorageBatch(ops);
   }
 
   await setSetting('cleanup_everyday_v1', '1');
@@ -586,23 +526,24 @@ async function migrateChunkBankV2(): Promise<void> {
   const { DEFAULT_CHUNK_BANK } = await import('../data/presentationSeeds');
   const existing = await getAllFromStore<ChunkBankItem>(STORES.CHUNK_BANK);
 
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.CHUNK_BANK], 'readwrite');
-  const bankStore = tx.objectStore(STORES.CHUNK_BANK);
-
+  const ops: BatchOp[] = [];
   // Remove legacy default seed items (cb-*) while preserving user-created custom chunks
   existing.forEach((item) => {
     if (item.id.startsWith('cb-')) {
-      bankStore.delete(item.id);
+      ops.push({ type: 'delete', store: STORES.CHUNK_BANK, key: item.id });
     }
   });
 
   DEFAULT_CHUNK_BANK.forEach((item) => {
-    bankStore.put(item);
+    ops.push({ type: 'put', store: STORES.CHUNK_BANK, value: item });
+  });
+  ops.push({
+    type: 'put',
+    store: STORES.APP_SETTINGS,
+    value: { key: 'chunk_bank_v2_migrated', value: '1' },
   });
 
-  await txDone(tx);
-  await setSetting('chunk_bank_v2_migrated', '1');
+  await runStorageBatch(ops);
 }
 
 /**
@@ -661,64 +602,58 @@ async function syncSeedVerbPacks(): Promise<void> {
 
   if (decksToPut.length === 0 && storiesToPut.length === 0) return;
 
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.MINDMAPS, STORES.COMBO_STORIES], 'readwrite');
-  const deckStore = tx.objectStore(STORES.MINDMAPS);
-  const storyStore = tx.objectStore(STORES.COMBO_STORIES);
+  const ops: BatchOp[] = [
+    ...decksToPut.map((deck) => ({ type: 'put' as const, store: STORES.MINDMAPS, value: deck })),
+    ...storiesToPut.map((story) => ({
+      type: 'put' as const,
+      store: STORES.COMBO_STORIES,
+      value: story,
+    })),
+  ];
 
-  decksToPut.forEach((deck) => deckStore.put(deck));
-  storiesToPut.forEach((story) => storyStore.put(story));
-
-  await txDone(tx);
+  await runStorageBatch(ops);
 }
 
 async function clearMindmapsV1(): Promise<void> {
   const cleared = await getSetting('mindmaps_cleared_v1');
   if (cleared === '1') return;
 
-  const db = await openDatabase();
-  const tx = db.transaction(
-    [STORES.MINDMAPS, STORES.COMBO_STORIES, STORES.APP_SETTINGS],
-    'readwrite'
-  );
-  tx.objectStore(STORES.MINDMAPS).clear();
-  tx.objectStore(STORES.COMBO_STORIES).clear();
-  tx.objectStore(STORES.APP_SETTINGS).put({ key: 'active_deck_id', value: '' });
-  tx.objectStore(STORES.APP_SETTINGS).put({ key: 'mindmaps_cleared_v1', value: '1' });
-  await txDone(tx);
+  await runStorageBatch([
+    { type: 'clear', store: STORES.MINDMAPS },
+    { type: 'clear', store: STORES.COMBO_STORIES },
+    { type: 'put', store: STORES.APP_SETTINGS, value: { key: 'active_deck_id', value: '' } },
+    { type: 'put', store: STORES.APP_SETTINGS, value: { key: 'mindmaps_cleared_v1', value: '1' } },
+  ]);
 }
 
 async function clearFramesV1(): Promise<void> {
   const cleared = await getSetting('frames_cleared_v1');
   if (cleared === '1') return;
 
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.GLOBAL_FRAMES, STORES.APP_SETTINGS], 'readwrite');
-  tx.objectStore(STORES.GLOBAL_FRAMES).clear();
-  tx.objectStore(STORES.APP_SETTINGS).put({ key: 'frames_cleared_v1', value: '1' });
-  await txDone(tx);
+  await runStorageBatch([
+    { type: 'clear', store: STORES.GLOBAL_FRAMES },
+    { type: 'put', store: STORES.APP_SETTINGS, value: { key: 'frames_cleared_v1', value: '1' } },
+  ]);
 }
 
 async function clearTracksV1(): Promise<void> {
   const cleared = await getSetting('tracks_cleared_v1');
   if (cleared === '1') return;
 
-  const db = await openDatabase();
-  const tx = db.transaction(
-    [STORES.TRACKS, STORES.ACTS, STORES.FORMULA_CARDS, STORES.APP_SETTINGS],
-    'readwrite'
-  );
-  tx.objectStore(STORES.TRACKS).clear();
-  tx.objectStore(STORES.ACTS).clear();
-  tx.objectStore(STORES.FORMULA_CARDS).clear();
-  tx.objectStore(STORES.APP_SETTINGS).put({ key: 'tracks_cleared_v1', value: '1' });
-  await txDone(tx);
+  await runStorageBatch([
+    { type: 'clear', store: STORES.TRACKS },
+    { type: 'clear', store: STORES.ACTS },
+    { type: 'clear', store: STORES.FORMULA_CARDS },
+    { type: 'put', store: STORES.APP_SETTINGS, value: { key: 'tracks_cleared_v1', value: '1' } },
+  ]);
 }
 
 export function ensureLocalDbReady(): Promise<{ migratedFromSqlite: boolean }> {
   if (bootstrapPromise) return bootstrapPromise;
 
   bootstrapPromise = (async () => {
+    await getStorageEngine().init();
+
     const initialized = await getSetting('initialized');
 
     if (initialized === '1') {
@@ -734,11 +669,13 @@ export function ensureLocalDbReady(): Promise<{ migratedFromSqlite: boolean }> {
     const presMod = await import('../data/presentationSeeds');
     const { DEFAULT_CHUNK_BANK } = presMod;
 
-    // Attempt one-time seamless pull from Express SQLite if running in local dev/Web Preview
-    const [legacyLib, legacyWs] = await Promise.all([
-      fetchWithShortTimeout<OfflineLibraryData>('/api/library', 1400),
-      fetchWithShortTimeout<PresentationWorkspaceData>('/api/presentation/workspace', 1400),
-    ]);
+    // Attempt one-time seamless pull from Express SQLite only when running on Web Preview
+    const [legacyLib, legacyWs] = isNativeSqlitePlatform()
+      ? [null, null]
+      : await Promise.all([
+          fetchWithShortTimeout<OfflineLibraryData>('/api/library', 1400),
+          fetchWithShortTimeout<PresentationWorkspaceData>('/api/presentation/workspace', 1400),
+        ]);
 
     if (legacyLib && Array.isArray(legacyLib.decks) && legacyLib.decks.length > 0) {
       const bankToSave =
@@ -830,7 +767,7 @@ export async function getOfflineLibrary(): Promise<OfflineLibraryData> {
     activeDeckId,
     globalFrames,
     comboStories,
-    dbFileName: 'IndexedDB (Offline)',
+    dbFileName: getStorageEngineInfo().label,
   };
 }
 
@@ -849,13 +786,7 @@ export async function upsertOfflineMindmapImport(payload: {
   const existingMap = new Map(existingDecks.map((d) => [d.id, d]));
   let nextSort = existingDecks.reduce((max, d) => Math.max(max, d.sortOrder ?? 0), 0) + 1;
 
-  const db = await openDatabase();
-  const tx = db.transaction(
-    [STORES.MINDMAPS, STORES.GLOBAL_FRAMES, STORES.COMBO_STORIES, STORES.APP_SETTINGS],
-    'readwrite'
-  );
-
-  const mindmapStore = tx.objectStore(STORES.MINDMAPS);
+  const ops: BatchOp[] = [];
   for (const deck of payload.decks) {
     const prev = existingMap.get(deck.id);
     const mergedDeck = cloneDeck(deck);
@@ -880,57 +811,74 @@ export async function upsertOfflineMindmapImport(payload: {
       });
     }
 
-    mindmapStore.put({
-      ...mergedDeck,
-      sortOrder: prev?.sortOrder ?? nextSort++,
-    } satisfies StoredMindmapDeck);
+    ops.push({
+      type: 'put',
+      store: STORES.MINDMAPS,
+      value: {
+        ...mergedDeck,
+        sortOrder: prev?.sortOrder ?? nextSort++,
+      } satisfies StoredMindmapDeck,
+    });
 
     // Extract optional comboTemplates attached to imported deck JSON
     if (Array.isArray(deck.comboTemplates)) {
-      const comboStore = tx.objectStore(STORES.COMBO_STORIES);
       for (const tpl of deck.comboTemplates) {
-        comboStore.put({
-          id: tpl.id || createUniqueId('combo'),
-          wordId: deck.id,
-          title: tpl.title,
-          source: 'template',
-          leafIds: tpl.leafIds,
-          content: tpl.content,
-          segments: tpl.segments ?? null,
-          createdAt: new Date().toISOString(),
-        } satisfies ComboStory);
+        ops.push({
+          type: 'put',
+          store: STORES.COMBO_STORIES,
+          value: {
+            id: tpl.id || createUniqueId('combo'),
+            wordId: deck.id,
+            title: tpl.title,
+            source: 'template',
+            leafIds: tpl.leafIds,
+            content: tpl.content,
+            segments: tpl.segments ?? null,
+            createdAt: new Date().toISOString(),
+          } satisfies ComboStory,
+        });
       }
     }
   }
 
   if (Array.isArray(payload.globalFrames)) {
-    const frameStore = tx.objectStore(STORES.GLOBAL_FRAMES);
     for (const frame of payload.globalFrames) {
-      frameStore.put({
-        ...frame,
-        createdAt: frame.createdAt || new Date().toISOString(),
+      ops.push({
+        type: 'put',
+        store: STORES.GLOBAL_FRAMES,
+        value: {
+          ...frame,
+          createdAt: frame.createdAt || new Date().toISOString(),
+        },
       });
     }
   }
 
   if (Array.isArray(payload.comboStories)) {
-    const comboStore = tx.objectStore(STORES.COMBO_STORIES);
     for (const story of payload.comboStories) {
-      comboStore.put({
-        ...story,
-        createdAt: story.createdAt || new Date().toISOString(),
+      ops.push({
+        type: 'put',
+        store: STORES.COMBO_STORIES,
+        value: {
+          ...story,
+          createdAt: story.createdAt || new Date().toISOString(),
+        },
       });
     }
   }
 
   if (payload.decks[0]?.id) {
-    tx.objectStore(STORES.APP_SETTINGS).put({
-      key: 'active_deck_id',
-      value: payload.decks[0].id,
+    ops.push({
+      type: 'put',
+      store: STORES.APP_SETTINGS,
+      value: {
+        key: 'active_deck_id',
+        value: payload.decks[0].id,
+      },
     });
   }
 
-  await txDone(tx);
+  await runStorageBatch(ops);
   const library = await getOfflineLibrary();
   return { importedCount: payload.decks.length, library };
 }
@@ -1099,13 +1047,11 @@ export async function deleteOfflineDeck(deckId: string): Promise<OfflineLibraryD
     getAllFromStore<StoredMindmapDeck>(STORES.MINDMAPS),
     getAllFromStore<ComboStory>(STORES.COMBO_STORIES),
   ]);
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.MINDMAPS, STORES.COMBO_STORIES], 'readwrite');
-  tx.objectStore(STORES.MINDMAPS).delete(deckId);
+  const ops: BatchOp[] = [{ type: 'delete', store: STORES.MINDMAPS, key: deckId }];
   allStories
     .filter((s) => s.wordId === deckId)
-    .forEach((s) => tx.objectStore(STORES.COMBO_STORIES).delete(s.id));
-  await txDone(tx);
+    .forEach((s) => ops.push({ type: 'delete', store: STORES.COMBO_STORIES, key: s.id }));
+  await runStorageBatch(ops);
 
   const currentActive = await getSetting('active_deck_id');
   if (currentActive === deckId) {
@@ -1584,24 +1530,27 @@ export async function createOfflineTrack(payload: {
     },
   ];
 
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.TRACKS, STORES.ACTS], 'readwrite');
-  const trackStore = tx.objectStore(STORES.TRACKS);
+  const ops: BatchOp[] = [];
   for (const prev of existing) {
-    if (prev.isActive) trackStore.put({ ...prev, isActive: false });
+    if (prev.isActive) {
+      ops.push({ type: 'put', store: STORES.TRACKS, value: { ...prev, isActive: false } });
+    }
   }
-  trackStore.put({
-    id: trackId,
-    name: cleanName,
-    description: payload.description.trim(),
-    isActive: true,
-    createdAt: new Date().toISOString(),
-    sortOrder: nextSort,
-  } satisfies StoredTrackRecord);
+  ops.push({
+    type: 'put',
+    store: STORES.TRACKS,
+    value: {
+      id: trackId,
+      name: cleanName,
+      description: payload.description.trim(),
+      isActive: true,
+      createdAt: new Date().toISOString(),
+      sortOrder: nextSort,
+    } satisfies StoredTrackRecord,
+  });
 
-  const actStore = tx.objectStore(STORES.ACTS);
-  defaultActs.forEach((act) => actStore.put(act));
-  await txDone(tx);
+  defaultActs.forEach((act) => ops.push({ type: 'put', store: STORES.ACTS, value: act }));
+  await runStorageBatch(ops);
 
   return getOfflinePresentationWorkspace();
 }
@@ -1625,13 +1574,12 @@ export async function updateOfflineTrack(
 export async function activateOfflineTrack(trackId: string): Promise<PresentationWorkspaceData> {
   await ensureLocalDbReady();
   const all = await getAllFromStore<StoredTrackRecord>(STORES.TRACKS);
-  const db = await openDatabase();
-  const tx = db.transaction(STORES.TRACKS, 'readwrite');
-  const store = tx.objectStore(STORES.TRACKS);
-  for (const tr of all) {
-    store.put({ ...tr, isActive: tr.id === trackId });
-  }
-  await txDone(tx);
+  const ops: BatchOp[] = all.map((tr) => ({
+    type: 'put',
+    store: STORES.TRACKS,
+    value: { ...tr, isActive: tr.id === trackId },
+  }));
+  await runStorageBatch(ops);
   return getOfflinePresentationWorkspace();
 }
 
@@ -1644,19 +1592,17 @@ export async function deleteOfflineTrack(trackId: string): Promise<PresentationW
   ]);
 
   const actIds = new Set(acts.filter((a) => a.trackId === trackId).map((a) => a.id));
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.TRACKS, STORES.ACTS, STORES.FORMULA_CARDS], 'readwrite');
-  tx.objectStore(STORES.TRACKS).delete(trackId);
-  actIds.forEach((id) => tx.objectStore(STORES.ACTS).delete(id));
+  const ops: BatchOp[] = [{ type: 'delete', store: STORES.TRACKS, key: trackId }];
+  actIds.forEach((id) => ops.push({ type: 'delete', store: STORES.ACTS, key: id }));
   cards.forEach((c) => {
-    if (actIds.has(c.actId)) tx.objectStore(STORES.FORMULA_CARDS).delete(c.id);
+    if (actIds.has(c.actId)) ops.push({ type: 'delete', store: STORES.FORMULA_CARDS, key: c.id });
   });
 
   const remaining = tracks.filter((t) => t.id !== trackId);
   if (remaining.length > 0 && !remaining.some((t) => t.isActive)) {
-    tx.objectStore(STORES.TRACKS).put({ ...remaining[0], isActive: true });
+    ops.push({ type: 'put', store: STORES.TRACKS, value: { ...remaining[0], isActive: true } });
   }
-  await txDone(tx);
+  await runStorageBatch(ops);
 
   return getOfflinePresentationWorkspace();
 }
@@ -1729,11 +1675,9 @@ export async function deleteOfflineAct(actId: string): Promise<PresentationWorks
   const target = acts.find((a) => a.id === actId);
   if (!target) return getOfflinePresentationWorkspace();
 
-  const db = await openDatabase();
-  const tx = db.transaction([STORES.ACTS, STORES.FORMULA_CARDS], 'readwrite');
-  tx.objectStore(STORES.ACTS).delete(actId);
+  const ops: BatchOp[] = [{ type: 'delete', store: STORES.ACTS, key: actId }];
   cards.forEach((c) => {
-    if (c.actId === actId) tx.objectStore(STORES.FORMULA_CARDS).delete(c.id);
+    if (c.actId === actId) ops.push({ type: 'delete', store: STORES.FORMULA_CARDS, key: c.id });
   });
 
   const remainingTrackActs = acts
@@ -1741,10 +1685,10 @@ export async function deleteOfflineAct(actId: string): Promise<PresentationWorks
     .sort((a, b) => a.actNumber - b.actNumber);
   remainingTrackActs.forEach((act, idx) => {
     if (act.actNumber !== idx + 1) {
-      tx.objectStore(STORES.ACTS).put({ ...act, actNumber: idx + 1 });
+      ops.push({ type: 'put', store: STORES.ACTS, value: { ...act, actNumber: idx + 1 } });
     }
   });
-  await txDone(tx);
+  await runStorageBatch(ops);
 
   return getOfflinePresentationWorkspace();
 }
@@ -1773,16 +1717,14 @@ export async function reorderOfflineActs(
     }
   }
 
-  const db = await openDatabase();
-  const tx = db.transaction(STORES.ACTS, 'readwrite');
-  const store = tx.objectStore(STORES.ACTS);
+  const ops: BatchOp[] = [];
   nextList.forEach((act, idx) => {
     const nextNum = idx + 1;
     if (act.actNumber !== nextNum) {
-      store.put({ ...act, actNumber: nextNum });
+      ops.push({ type: 'put', store: STORES.ACTS, value: { ...act, actNumber: nextNum } });
     }
   });
-  await txDone(tx);
+  await runStorageBatch(ops);
 
   return getOfflinePresentationWorkspace();
 }
@@ -1968,61 +1910,67 @@ export async function importOfflinePresentation(content: string): Promise<{
   const existingTracks = await getAllFromStore<StoredTrackRecord>(STORES.TRACKS);
   let nextSort = existingTracks.reduce((m, t) => Math.max(m, t.sortOrder ?? 0), 0) + 1;
 
-  const db = await openDatabase();
-  const tx = db.transaction(
-    [STORES.TRACKS, STORES.ACTS, STORES.FORMULA_CARDS, STORES.CHUNK_BANK],
-    'readwrite'
-  );
-  const trackStore = tx.objectStore(STORES.TRACKS);
-  const actStore = tx.objectStore(STORES.ACTS);
-  const cardStore = tx.objectStore(STORES.FORMULA_CARDS);
-  const bankStore = tx.objectStore(STORES.CHUNK_BANK);
+  const ops: BatchOp[] = [];
 
   if (parsedTracks.length > 0) {
     for (const prev of existingTracks) {
-      if (prev.isActive) trackStore.put({ ...prev, isActive: false });
+      if (prev.isActive) {
+        ops.push({ type: 'put', store: STORES.TRACKS, value: { ...prev, isActive: false } });
+      }
     }
   }
 
   parsedTracks.forEach((track, tIdx) => {
-    trackStore.put({
-      id: track.id,
-      name: track.name,
-      description: track.description,
-      isActive: tIdx === 0,
-      createdAt: track.createdAt || new Date().toISOString(),
-      sortOrder: nextSort++,
-    } satisfies StoredTrackRecord);
+    ops.push({
+      type: 'put',
+      store: STORES.TRACKS,
+      value: {
+        id: track.id,
+        name: track.name,
+        description: track.description,
+        isActive: tIdx === 0,
+        createdAt: track.createdAt || new Date().toISOString(),
+        sortOrder: nextSort++,
+      } satisfies StoredTrackRecord,
+    });
 
     track.acts.forEach((act, aIdx) => {
-      actStore.put({
-        id: act.id,
-        trackId: track.id,
-        actNumber: act.actNumber || aIdx + 1,
-        title: act.title,
-        icon: act.icon || '🎯',
-        illustrationSvg: sanitizeImageUrl(act.illustrationSvg) || 'preset:spotlight',
-        colorTheme: normalizeActTheme(act.colorTheme, aIdx),
-      } satisfies StoredActRecord);
+      ops.push({
+        type: 'put',
+        store: STORES.ACTS,
+        value: {
+          id: act.id,
+          trackId: track.id,
+          actNumber: act.actNumber || aIdx + 1,
+          title: act.title,
+          icon: act.icon || '🎯',
+          illustrationSvg: sanitizeImageUrl(act.illustrationSvg) || 'preset:spotlight',
+          colorTheme: normalizeActTheme(act.colorTheme, aIdx),
+        } satisfies StoredActRecord,
+      });
 
       act.cards.forEach((card, cIdx) => {
-        cardStore.put({
-          ...card,
-          actId: act.id,
-          imageUrl: sanitizeImageUrl(card.imageUrl),
-          masteryLevel: normalizeMastery(card.masteryLevel),
-          reviewCount: Number(card.reviewCount || 0),
-          sortOrder: cIdx,
-        } satisfies StoredFormulaCardRecord);
+        ops.push({
+          type: 'put',
+          store: STORES.FORMULA_CARDS,
+          value: {
+            ...card,
+            actId: act.id,
+            imageUrl: sanitizeImageUrl(card.imageUrl),
+            masteryLevel: normalizeMastery(card.masteryLevel),
+            reviewCount: Number(card.reviewCount || 0),
+            sortOrder: cIdx,
+          } satisfies StoredFormulaCardRecord,
+        });
       });
     });
   });
 
   parsedChunkBank.forEach((item) => {
-    bankStore.put(item);
+    ops.push({ type: 'put', store: STORES.CHUNK_BANK, value: item });
   });
 
-  await txDone(tx);
+  await runStorageBatch(ops);
   const workspace = await getOfflinePresentationWorkspace();
   return {
     importedTracks: parsedTracks.length,

@@ -8,10 +8,10 @@ interface BrandMarkProps {
 
 /**
  * Crisp inline vector mark for "Speaking":
- * Full-bleed warm ivory hardcover notebook (no outer blue border),
- * deep British navy spine, Union Jack ribbon bookmark tucked at top-right,
+ * Full-bleed warm ivory hardcover notebook, deep British navy left spine,
+ * Union Jack ribbon bookmark with upward-pointing swallowtail notch at top-right,
  * minimalist golden Big Ben silhouette, slim classic serif "kkkkk",
- * and England Red-White-Red (St. George's Cross) accent dots.
+ * and England Red-White-Red accent dots.
  */
 export const BrandMark: React.FC<BrandMarkProps> = ({
   className = 'w-8 h-8',
@@ -68,9 +68,9 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
           <stop offset="100%" stopColor="#FAF5E8" stopOpacity="0" />
         </radialGradient>
 
-        {/* Clip for top-right Union Jack ribbon bookmark */}
+        {/* Clip for top-right Union Jack ribbon bookmark with upward-pointing V-notch tail */}
         <clipPath id={`${uid}-ribbonClip`}>
-          <path d="M 730 0 L 850 0 L 850 112 Q 850 130 832 130 L 748 130 Q 730 130 730 112 Z" />
+          <path d="M 726 0 L 850 0 L 850 192 L 788 148 L 726 192 Z" />
         </clipPath>
 
         {/* Subtle inner top fold shadow on ribbon */}
@@ -84,33 +84,35 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
       <rect width="1024" height="1024" fill="#FAF5E8" />
       <rect width="1024" height="1024" fill={`url(#${uid}-cover)`} />
 
-      {/* 2. Left British Navy Book Spine + Binding Crease */}
+      {/* 2. Left British Navy Book Spine + Top & Bottom Spine Bands + Binding Crease */}
       <rect x="0" y="0" width="144" height="1024" fill={`url(#${uid}-spine)`} />
       <rect x="128" y="0" width="9" height="1024" fill="#23417C" fillOpacity="0.55" />
+      <rect x="0" y="176" width="144" height="8" fill="#D99B26" fillOpacity="0.7" />
+      <rect x="0" y="840" width="144" height="8" fill="#D99B26" fillOpacity="0.7" />
       <rect x="144" y="0" width="24" height="1024" fill={`url(#${uid}-crease)`} />
 
-      {/* 3. Union Jack Ribbon Bookmark clipped cleanly from top-right edge */}
+      {/* 3. Union Jack Ribbon Bookmark with Upward Swallowtail Notch */}
       <path
-        d="M 736 6 L 856 6 L 856 118 Q 856 136 838 136 L 754 136 Q 736 136 736 118 Z"
+        d="M 732 0 L 856 0 L 856 198 L 794 154 L 732 198 Z"
         fill="#0B1E4A"
-        fillOpacity="0.12"
+        fillOpacity="0.14"
       />
       <g clipPath={`url(#${uid}-ribbonClip)`}>
-        <rect x="730" y="0" width="120" height="130" fill="#012169" />
+        <rect x="726" y="0" width="124" height="196" fill="#012169" />
         {/* White diagonal saltire */}
-        <line x1="722" y1="-6" x2="858" y2="136" stroke="#FFFFFF" strokeWidth="22" />
-        <line x1="858" y1="-6" x2="722" y2="136" stroke="#FFFFFF" strokeWidth="22" />
+        <line x1="714" y1="-14" x2="862" y2="166" stroke="#FFFFFF" strokeWidth="22" />
+        <line x1="862" y1="-14" x2="714" y2="166" stroke="#FFFFFF" strokeWidth="22" />
         {/* England crimson diagonal saltire */}
-        <line x1="722" y1="-6" x2="858" y2="136" stroke="#C8102E" strokeWidth="9" />
-        <line x1="858" y1="-6" x2="722" y2="136" stroke="#C8102E" strokeWidth="9" />
+        <line x1="714" y1="-14" x2="862" y2="166" stroke="#C8102E" strokeWidth="9" />
+        <line x1="862" y1="-14" x2="714" y2="166" stroke="#C8102E" strokeWidth="9" />
         {/* White St. George cross */}
-        <rect x="774" y="0" width="32" height="130" fill="#FFFFFF" />
-        <rect x="730" y="49" width="120" height="32" fill="#FFFFFF" />
+        <rect x="772" y="0" width="32" height="196" fill="#FFFFFF" />
+        <rect x="726" y="60" width="124" height="32" fill="#FFFFFF" />
         {/* England crimson St. George cross */}
-        <rect x="781" y="0" width="18" height="130" fill="#C8102E" />
-        <rect x="730" y="56" width="120" height="18" fill="#C8102E" />
+        <rect x="779" y="0" width="18" height="196" fill="#C8102E" />
+        <rect x="726" y="67" width="124" height="18" fill="#C8102E" />
         {/* Top tuck shadow */}
-        <rect x="730" y="0" width="120" height="28" fill={`url(#${uid}-ribbonTop)`} />
+        <rect x="726" y="0" width="124" height="28" fill={`url(#${uid}-ribbonTop)`} />
       </g>
 
       {/* 4. Minimalist Golden Big Ben Silhouette (centered on cream cover at cx=584) */}
@@ -177,9 +179,9 @@ export const BrandMark: React.FC<BrandMarkProps> = ({
         kkkkk
       </text>
 
-      {/* 7. Three England Palette Dots (St. George's Cross: Crimson Red · Crisp White · Crimson Red) */}
-      <circle cx="526" cy="852" r="15" fill="#C8102E" />
-      <circle cx="584" cy="852" r="13" fill="#FFFFFF" stroke="#C8102E" strokeWidth="5" />
+      {/* 7. Three Union Jack Palette Dots (Royal Blue · Crisp White · Crimson Red) */}
+      <circle cx="526" cy="852" r="15" fill="#012169" />
+      <circle cx="584" cy="852" r="13.5" fill="#FFFFFF" stroke="#012169" strokeOpacity="0.32" strokeWidth="3.5" />
       <circle cx="642" cy="852" r="15" fill="#C8102E" />
     </svg>
   );

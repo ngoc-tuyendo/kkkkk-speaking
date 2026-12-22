@@ -1,4 +1,6 @@
-const config = {
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
   appId: 'com.kkkkk.studio',
   appName: 'Speaking',
   webDir: 'dist',
@@ -13,6 +15,15 @@ const config = {
       launchFadeOutDuration: 300,
       backgroundColor: '#0F172A',
       showSpinner: false,
+    },
+    CapacitorSQLite: {
+      iosDatabaseLocation: 'Library/CapacitorDatabase',
+      iosExcludeFromBackup: false,
+      iosIsEncryption: false,
+      iosKeychainPrefix: 'speaking-studio',
+      iosBiometric: {
+        biometricAuth: false,
+      },
     },
   },
 };
